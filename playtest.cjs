@@ -66,10 +66,24 @@ const url=pathToFileURL(file).href;
       assert.equal(await title(),name);await picture();
     }
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    const order=()=>page.locator('#supper').textContent();
+    assert.match(await order(),/Lake supper/);
+    await click('visit');
+    assert.match(await order(),/Spices packed/);
+    for(const [name,progress] of [['Fruit Cart',/Both packed/],['Steam Tower',/Spiced fruit ready/]]){
+      await click('browse');
+      await page.getByRole('button',{name}).click();
+      await click('visit');
+      assert.match(await order(),progress);
+    }
+    await click('lake');
+    assert.match(await order(),/Supper served/);
+    await click('back');
+    assert.match(await order(),/Supper served/);
     await page.evaluate(()=>document.querySelector('canvas').dispatchEvent(new Event('webglcontextlost')));
     await page.getByRole('button',{name:'Reload'}).click();
     await page.waitForSelector('#title:not(:empty)');
-    assert.equal(await title(),'Portal');await picture();
+    assert.equal(await title(),'Portal');assert.match(await order(),/Lake supper/);await picture();
     assert.deepEqual(errors,[]);
     const receipt={revision,engine:'WebGL',engineVersion:browser.version(),platform:process.platform,
       scenario:'gallery-v2',expected,observed,result:'pass',sha256:hash(bytes),

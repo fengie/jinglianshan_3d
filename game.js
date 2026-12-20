@@ -3,15 +3,29 @@ const exhibits = ['Fruit Cart', 'Steam Tower', 'Spice Bins'];
 const hours=[12,17.55,0,6.42];
 const names=['Noon','Dusk','Night','Dawn'];
 const nextHour=hour=>hours[(hours.indexOf(hour)+1)%hours.length];
+const supper=[
+  'Lake supper: visit Fruit Cart and Spice Bins in either order.',
+  'Fruit packed. Visit Spice Bins.',
+  'Spices packed. Visit Fruit Cart.',
+  'Both packed. Visit Steam Tower to cook.',
+  'Spiced fruit ready. Take it to the Lake.',
+  'Supper served. The ferryman shares your last slice.'
+];
 function start() {
-  return {view:'gate', facade:0, item:0, angle:0, hour:12, zoom:1, browsing:false, orbit:0};
+  return {meal:0,view:'gate', facade:0, item:0, angle:0, hour:12, zoom:1, browsing:false, orbit:0};
 }
 function step(s, action, value) {
   switch(action) {
     case 'gate': case 'back': s.view='gate'; s.browsing=false; break;
-    case 'lake': s.view='lake'; s.browsing=false; break;
+    case 'lake': if(s.meal===4)s.meal=5; s.view='lake'; s.browsing=false; break;
     case 'open': case 'browse': s.view='exhibit'; s.browsing=true; break;
-    case 'visit': if(s.browsing) s.browsing=false; break;
+    case 'visit':
+      if(!s.browsing)return;
+      s.browsing=false;
+      if(s.meal<3 && s.item===0)s.meal|=1;
+      else if(s.meal<3 && s.item===2)s.meal|=2;
+      else if(s.meal===3 && s.item===1)s.meal=4;
+      break;
     case 'next': if(s.view==='exhibit'&&!s.browsing) s.item=(s.item+1)%exhibits.length; break;
     case 'change': if(s.view==='gate') s.facade=1-s.facade; break;
     case 'select': if(s.browsing && Number.isInteger(value) && exhibits[value]) s.item=value; break;
@@ -61,6 +75,7 @@ else {
     $('title').textContent=gate?(s.facade?'Gallery':'Portal'):lake?'Moon Gate Lake':exhibits[s.item];
     $('detail').textContent=gate?'Change the entrance or explore the river market.':lake?'Return to the gate to revisit your selection.':
       (s.browsing?'River market · Preview ':'River market · Exhibit ')+(s.item+1)+' of 3';
+    $('supper').textContent=supper[s.meal];
     $('light').textContent=names[hours.indexOf(nextHour(s.hour))];
     Array.from($('items').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===s.item)));
     for(const id of ['gate','lake','browse']) $(id).setAttribute('aria-pressed',String(id==='browse'?s.browsing:id===s.view));
