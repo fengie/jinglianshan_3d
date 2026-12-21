@@ -81,7 +81,17 @@ const url=pathToFileURL(file).href;
     assert.equal(await title(),'Gallery');
     await click('change');
     assert.equal(await picture(),initial);
+    // The dance controls wrap onto a second row at this width.
+    await page.setViewportSize({width:960,height:640});
     await click('lotus');
+    const homeButton=page.locator('#back'),spot=await homeButton.boundingBox();
+    await click('cranes');
+    assert.deepEqual(await homeButton.boundingBox(),spot);
+    await page.mouse.click(spot.x+spot.width/2,spot.y+spot.height/2);
+    assert.equal(await title(),'Portal');
+    await page.setViewportSize({width:1100,height:700});
+    await click('lotus');
+    if(await page.locator('#cranes').getAttribute('aria-pressed')==='true')await click('cranes');
     await checkPressed(page.locator('#lotus'));
     const bud=await picture();
     await click('cranes');
