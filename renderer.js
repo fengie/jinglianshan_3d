@@ -292,6 +292,34 @@
         votive(-5.4+4.2*sin(.28*i-1.2)+random()*1.4,z,.12+.18*random(),i)
       }
     }
+    // A broken trunk line and low, scalloped boughs leave windows of sky.
+    // Derive variation from the site so planting never shifts floating lights.
+    function shorePine(x,y,z,s){
+      const lean=-Math.sign(x), phase=x*3.7+z, bend=.8+.56*sin(phase)
+      function crown(a,b,c,r,i){
+        const rim=k=>{
+          const t=k*tau/9, w=r*(1+.17*sin(3*t+phase+i)+.09*cos(4*t-i))
+          return [a+w*cos(t),b+r*(.09*sin(2*t+i)-.075*cos(t)),c+.65*w*sin(t)]
+        }
+        const top=[a+.23*r*lean,b+.36*r,c], base=[a,b-.18*r,c]
+        for(let k=0;k<9;k++){
+          const u=rim(k),v=rim((k+1)%9)
+          face(u,v,top,null,i%2?0x488c77:0x31756b)
+          face(v,u,base,null,0x143e46)
+        }
+      }
+      for(let i=0;i<4;i++){
+        const dx=lean*s*[bend,-.6,.94,-.23][i], h=s*[1.85,1.23,1.04,.75][i]
+        drum(x,y,z,s*(.32-.066*i),h,wood,s*(.254-.066*i),0,5,1,dx)
+        x+=dx; y+=h
+        const side=i%2?-lean:lean, reach=s*(2.15-.29*i+.55*cos(i+phase))
+        const a=x+side*reach,b=y+s*(.42+.24*sin(phase+i))
+        drum(x,y,z,.13*s,b-y,wood,.049*s,0,4,1,a-x)
+        crown(a,b,z,1.21*s,i)
+        crown(a-side*.87*s,b+.24*s,z+.36*s,.92*s,i+1)
+      }
+      crown(x,y+.46*s,z,1.39*s,3)
+    }
     function pine(x,y,z,s){
       drum(x,y,z,.36*s,4*s,wood,.16*s,0,7,1,.5*s)
       for(let i=0;i<5;i++){
@@ -372,7 +400,7 @@
           for(let i=0;i<14;i++){
             const x=s*(14+i*1.6),z=-9+random()*12,y=.4+random()*.9
             drum(x,0,z,3,y,0x24394a,1.8,0,7,.72)
-            pine(x,y,z,.46+random()*.89)
+            shorePine(x,y,z,.46+random()*.89)
           }
         }else for(let i=0;i<7;i++) pine(s*(7+i*3),i<3?2:0,3+random()*4,.66+random()*.6)
         if(view!=='lotus')for(let i=0;i<5;i++){

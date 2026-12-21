@@ -60,5 +60,7 @@ for(const view of ['lotus','lake','gate']){
   if(stems){
     assert(solid.length/7<=61929+27000);
     assert(lights.length/7<80);
+    // Changing the selected exhibit must not replant the shoreline.
+    assert.deepEqual(model(view,0,2),[solid,lights]);
   }
 }
