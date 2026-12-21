@@ -94,7 +94,7 @@ const url=pathToFileURL(file).href;
       assert(text.startsWith(stage+' '+number+' of 3'));
       assert.match(text,clue);
     };
-    await caption('Preview',1,/leaf/);
+    await caption('Preview',1,/rows of fruit/);
     const uploads=()=>page.evaluate(()=>window.meshUploads);
     const baseline=await uploads();
     assert(baseline>0);
@@ -141,10 +141,10 @@ const url=pathToFileURL(file).href;
     assert.deepEqual(await sweep(),dusk,'Restoring dusk must recover every angle');
     await click('visit');
     const selected=await picture();
-    await caption('Exhibit',2,/four stacked steamers/);
+    await caption('Exhibit',2,/wooden handles/);
     assert.equal(await uploads(),baseline,'Visit rebuilt the market');
     const stops=new Set([selected]);
-    for(const [name,number,clue] of [['Spice Bins',3,/tag/],['Fruit Cart',1,/leaf/]]){
+    for(const [name,number,clue] of [['Spice Bins',3,/scoop/],['Fruit Cart',1,/spokes/]]){
       await click('next');assert.equal(await title(),name);
       await caption('Exhibit',number,clue);
       stops.add(await picture());
@@ -156,7 +156,7 @@ const url=pathToFileURL(file).href;
     await click('lake');assert.notEqual(await picture(),selected);
     await page.keyboard.press('k');assert.equal(await title(),facade);
     await click('open');await click('visit');assert.equal(await picture(),selected);
-    await caption('Exhibit',2,/four stacked steamers/);
+    await caption('Exhibit',2,/wooden handles/);
     const [,time,angle]= (await page.locator('#region').textContent()).split('·').map(x=>x.trim());
     const detail=await page.locator('#detail').textContent();
     const observed=[facade,await title(),parseInt(angle),time.toLowerCase(),detail.includes('Exhibit 2 of 3')?'exhibit':'unknown'].join(' / ');
@@ -164,7 +164,7 @@ const url=pathToFileURL(file).href;
     assert.equal(observed,expected);
     await page.setViewportSize({width:360,height:680});
     await click('browse');
-    for(const [name,number,clue] of [['Fruit Cart',1,/leaf/],['Spice Bins',3,/tag/],['Steam Tower',2,/four stacked steamers/]]){
+    for(const [name,number,clue] of [['Fruit Cart',1,/rows of fruit/],['Spice Bins',3,/tag/],['Steam Tower',2,/four stacked steamers/]]){
       await page.getByRole('button',{name}).click();
       assert.equal(await title(),name);await picture();
       await caption('Preview',number,clue);

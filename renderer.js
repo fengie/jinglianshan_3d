@@ -423,7 +423,11 @@
       for(let i=-8;i<=8;i++)for(let j=-7;j<=7;j++)
         box(i*2.32,0,j*2.36,2.29,.08,2.33,random()<.6?stone:0x95a5a8)
       for(const s of sides){
-        for(const z of [-12,-7,1,8,14]) pine(s*(14+random()*4),0,z,1+random())
+        // Clear both orbits. Preserve the gate and random sequence.
+        for(const z of [-12,-7,1,8,14]){
+          if(view==='exhibit') pine(s*(18.7+random()*.6),0,z,.84+random()*.35)
+          else pine(s*(14+random()*4),0,z,1+random())
+        }
         for(const z of [-15,15]) hall(s*12,0,z,5,2)
         // The twin halls stand beyond the tiled court. Step the foundation
         // down toward the water and carry the court axis to each threshold.

@@ -90,6 +90,18 @@ function surface(mesh,x,y,z,axis,tolerance){
 }
 for(const view of ['lotus','lake','gate','exhibit']){
   const [solid,lights]=model(view,0,0);
+  if(view==='exhibit'){
+    // Sample scenery at head height all around each pedestal. The eye
+    // travels at radius 7.57 and height 5.73, above the neighboring carts.
+    for(const [x,z] of [[-10,-3.6],[0,0],[10,-3.6]]){
+      for(let i=0;i<solid.length;i+=7){
+        if(solid[i+1]<3.75 || solid[i+1]>5.9)continue;
+        const dx=solid[i]-x, dz=solid[i+2]-z;
+        if(Math.abs(dx)<3.5 && Math.abs(dz)<3)continue;
+        assert(Math.hypot(dx,dz)>7.6,'Obstructed orbit at '+x);
+      }
+    }
+  }
   assert(solid.every(Number.isFinite) && lights.every(Number.isFinite));
   const stems=solid.some((value,i)=>i%7===6 && value<0);
   assert.equal(stems,view==='lotus');
