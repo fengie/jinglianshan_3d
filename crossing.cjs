@@ -48,4 +48,30 @@ visit.tick(1/60)
 assert.notEqual(bo.intent.target,bank)
 visit.act('e')
 assert.equal(visit.realm,2)
+// Same walk and delivery. Only the conversation differs.
+function firstJar(talk){
+  const s=valley()
+  function walk(tenths,x=0,z=0){
+    for(let i=0;i<tenths*6;i++)s.tick(1/60,x,z)
+  }
+  walk(2);walk(17,-1,-1);walk(6,0,-1);s.act('e')
+  assert.equal(s.you.load,'clay')
+  walk(1);walk(18,1,1);walk(14,1);s.act('e')
+  assert.equal(s.shops[1].stock,1)
+  walk(20,-1,-1)
+  const potter=s.contacts().friend
+  assert.equal(potter.id,'Bo')
+  assert.equal(potter.intent.type,'take')
+  if(talk)s.act('t')
+  walk(1)
+  assert.equal(potter.intent.type,talk?'work':'take')
+  walk(20,1,1)
+  while(!s.shops[1].output&&s.time<30)walk(1)
+  assert.equal(s.shops[1].output,1)
+  assert(figures(s).every(Number.isFinite))
+  s.act('e')
+  assert.equal(s.realm,2)
+  return s.time
+}
+assert(firstJar(true)+4<firstJar(false))
 console.log('Independent trades, changing circumstances and one rescue passed')

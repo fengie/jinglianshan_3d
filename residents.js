@@ -13,6 +13,7 @@ function settlement(s,walk,announce,effect){
       a.known.add(site.id);note(a,site)
     }
     for(const shop of shops)if(distance(a,shop)<5){
+      note(a,shop)
       a.demands[shop.id]=shop.need;a.heard[shop.id]=s.time
     }
     for(const b of s.people)if(a!==b&&distance(a,b)<3&&a.care[b.id]){
@@ -42,8 +43,8 @@ function settlement(s,walk,announce,effect){
         const need=a.demands[w.id]||0
         const affinity=w.owner===a.id?1:a.care[w.owner]||0
         if(!affinity||need<.3)continue
-        if(distance(a,w)<5&&w.stock>0){
-          if(w.owner===a.id)offer('work',w,2+need,'making '+w.product,w)
+        if(a.seen[w.id]?.stock>0){
+          if(w.owner===a.id)offer('work',w,2+need,distance(a,w)<1?'making '+w.product:'returning to '+w.id,w)
           continue
         }
         if(s.people.some(b=>b.load===w.input&&distance(a,b)<5))continue
@@ -65,6 +66,7 @@ function settlement(s,walk,announce,effect){
   function settle(w,person){
     if(!w.stock||w.need<.3)return false
     w.stock--;w.output++;w.need=Math.max(0,w.need-.84);person.served++
+    note(person,w)
     person.demands[w.id]=w.need;person.heard[w.id]=s.time
     effect('bloom',w,1)
     if(distance(s.you,w)<9)announce(person.id+' made '+w.product+' at '+w.id+'.','bloom')
@@ -77,7 +79,7 @@ function settlement(s,walk,announce,effect){
   }
   function deliver(a,w){
     if(a.load!==w.input)return false
-    a.load=null;w.stock++;a.served++;return true
+    a.load=null;w.stock++;a.served++;note(a,w);return true
   }
   function update(dt){
     for(const w of shops)w.need=Math.min(1.5,w.need+w.rate*dt)

@@ -18,6 +18,40 @@ function figures(s,buffer=new Float32Array(196608)){
       triangle(a,b,c,color,k,e);triangle(b,c,d,color,k,e);a=c;b=d
     }
   }
+  // Use the same profile in the field, on a moving carrier and on the workbench.
+  function goods(kind,[x,y,z],size){
+    const at=(i,h,k)=>[x+i*size,y+h*size,z+k*size]
+    function turn(profile,sides=9){
+      for(let i=1;i<profile.length;i++){
+        ribbon((f,j)=>{
+          const [h,r]=profile[i-1+j]
+          return at(r*cos(f*tau),h,r*sin(f*tau))
+        },sides,profile[i][2],0,true)
+      }
+    }
+    if(kind==='root'){
+      turn([[0,.12],[.36,.16,0xf1b35a],[.47,0,cream]],6)
+      for(let i=0;i<7;i++){
+        const a=i*tau/7,b=.12*sin(t*2+i+x)
+        ribbon((f,j)=>{
+          const r=(.41+i%3*.13)*f+b*f*f,w=(j-.5)*.34*sin(PI*f)
+          return at(r*cos(a)-w*sin(a),.19+.68*f+.21*sin(f*PI)+.2*(i%2)*f,r*sin(a)+w*cos(a))
+        },4,i%2?0x4fcba3:0xc2e98a,.16,true)
+      }
+    }else if(kind==='clay'){
+      for(let i=0;i<3;i++){
+        const r=.5-.063*i,h=.22*i
+        turn([[h,r*.82],[h+.16,r,0xb2482d],[h+.22,r*.86,0xf99a5a],[h+.22,0,0xd76c37]],6)
+      }
+    }else if(kind==='jar'){
+      turn([[0,.27],[.09,.29,brass],[.55,.48,0x38796c],[.78,.43,0x72b5a3],
+        [.92,.21,0xb5dbb5],[1.04,.23,0x669e83],[1.08,.27,brass],[1.08,.17,cream],[.87,.13,hair],[.87,0,hair]])
+      for(const side of [-1,1])ribbon((f,j)=>at(side*(.32+(.25-j*.08)*sin(f*PI)),.94-.45*f,.04),7,brass)
+    }else if(kind==='tonic'){
+      turn([[0,.21],[.39,.32,0xab2a38],[.64,.22,0xf25741],[.72,.11,brass],
+        [.92,.1,cream],[.95,.15,brass],[1.05,.13,0xcc5432],[1.05,0,brass]])
+    }
+  }
   for(const a of [s.you,...s.people]){
     const hero=a===s.you, runner=a.style==="basket"
     const u=sin(a.yaw),v=cos(a.yaw),stride=Math.min(a.step/2,1),swing=sin(a.walk)*stride
@@ -67,12 +101,18 @@ function figures(s,buffer=new Float32Array(196608)){
       section([0,head+.088,lean,.47],[0,head+.115,lean,.479],hair)
       section([0,waist,-.29,.19],[0,shoulder,-.27,.26],0x956039)
       section([0,shoulder,-.27,.26],[0,shoulder+.04,-.27,.27],brass)
-      if(a.load)section([0,shoulder+.04,-.27,.22],[0,shoulder+.43,-.4,.06],0x8defbc,.7)
     }else{
       section([0,head+.17,lean-.04,.09],[0,head+.28,lean-.08,.127],hair)
       section([0,head+.28,lean-.08,.127],[0,head+.34,lean-.08,0],hair)
       section([0,head+.194,lean-.06,.105],[0,head+.23,lean-.06,.119],brass)
       ribbon((f,j)=>point((j-.5)*.14+.14*f*sin(t*3-5*f),head+.23-f*.86,lean-.12-f*(.22+stride*.33)),9,hero?0xd24b32:cream)
+    }
+    if(a.load){
+      if(!runner){
+        section([0,waist+.06,-.28,.21],[0,shoulder-.11,-.3,.32],0x674332)
+        section([0,shoulder-.14,-.3,.327],[0,shoulder-.08,-.3,.327],brass)
+      }
+      goods(a.load,point(.055*swing,shoulder+(runner?.025:-.09),-.32),.52)
     }
     if(hero&&s.qi>=70||a.ward>t){
       for(let i=0;i<3;i++)ribbon((f,j)=>{
@@ -94,10 +134,21 @@ function figures(s,buffer=new Float32Array(196608)){
     for(let j=0;j<6;j++)arc(a,1.42-f,.12,.1,0xff5037,.83,j*tau/6+t,1.9*f+.44)
   }
   for(const p of [...s.shops,...s.sources]){
-    const supply=p.stock||p.output
     const color=p.input?0xffc054:p.risk>.5&&p.safeUntil<=t?0xff5237:0x66eac0
     arc(p,1,.085,.056,color)
-    if(supply)for(let i=0;i<4;i++)arc(p,.32,.09,.08,color,1.47,i*1.57+t,.48+.15*sin(t*2))
+    if(p.input){
+      // The receiving tray and finished goods remain distinct even with both occupied.
+      const x=p.x,z=p.z+.72
+      for(const [h,r,k,c] of [[.08,.45,.4,hair],[.4,.55,.51,0x914623],[.51,.55,.56,brass]]){
+        ribbon((f,j)=>[x+r*cos(f*tau),j?k:h,z+r*.65*sin(f*tau)],8,c,0,true)
+      }
+      ribbon((f,j)=>[x+j*.55*cos(f*tau),.56,z+j*.36*sin(f*tau)],8,0x5f3122)
+      if(p.stock)goods(p.input,[x-.28,.56,z],.43)
+      if(p.output)goods(p.product,[x+.15,.56,z],.73)
+    }else for(let i=0;i<p.stock;i++){
+      const angle=i*tau/3,spread=p.stock===1?0:.49
+      goods(p.item,[p.x+spread*cos(angle),.07,p.z+spread*sin(angle)],p.stock===1?1:.76)
+    }
   }
   for(const p of s.effects){
     const f=(t-p.born)/p.duration

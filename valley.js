@@ -51,7 +51,9 @@ function valley(announce=()=>{}) {
             site.output--;s.insight-=s.realm;s.realm++;s.qi=100
             you.cast=1;effect('bloom',you,1.5)
             announce('Cultivated with '+site.product+'  ·  Meridian '+s.realm,'bloom')
-          }else announce(site.id+' needs '+site.input+'  ·  '+site.output+' '+site.product+' ready  ·  '+s.realm+' insight to cultivate.')
+          }else if(site.output)announce(site.product+' ready  ·  '+(s.realm-s.insight)+' more insight to cultivate.')
+          else if(site.stock)announce(site.input+' at '+site.id+'  ·  '+site.owner+' can make a '+site.product+'.')
+          else announce(site.id+' needs '+site.input+'  ·  Bring some for insight.')
         }else if(site.risk>.5&&site.safeUntil<=s.time)announce('The current is wild. Strike beside the spring first.')
         else announce(sim.take(you,site)?'Carrying '+you.load+' to '+shops.find(w=>w.input===you.load).id:you.load?'Hands full.':'Depleted. Try another source.')
       }else if(friend){
@@ -61,7 +63,8 @@ function valley(announce=()=>{}) {
           if(m.time>(friend.seen[id]?.time??-1)){friend.known.add(id);friend.seen[id]={...m};news.push(id)}
         }
         if(news.length)friend.next=0
-        announce(friend.id+'  /  '+friend.thought+(news.length?'  ·  Shared news of '+news.join(', '):'')+(friend.trust?'  ·  remembers your help':''))
+        const response=news.length?'Shared news of '+news.join(', '):friend.thought
+        announce(friend.id+'  /  '+response+(friend.trust?'  ·  remembers your help':''))
       }else if(key==='t')announce('Walk closer to a resident.')
       else announce('Walk close to a person, supply or workshop.')
       return
@@ -100,6 +103,7 @@ function valley(announce=()=>{}) {
       }
     }
     for(const p of sources)if(distance(you,p)<3)sim.note(you,p)
+    for(const w of shops)if(distance(you,w)<3)sim.note(you,w)
     sim.update(dt)
   }
   return Object.assign(s,{act,tick,nearest,contacts})
