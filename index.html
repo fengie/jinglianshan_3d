@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Jinglianshan 3D · Kunlun</title>
 <style>
-#steam,#scoop{min-width:8.5em}
+#demo{width:130px;min-height:42px}#demo button{width:100%}
 *{box-sizing:border-box}body{margin:0;color:#fff6e4;background:#101d26;font:15px system-ui;min-height:100dvh;display:flex;flex-direction:column}
 canvas{width:100%;height:100%;position:absolute;inset:0;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
 main{position:relative;flex:1;min-height:240px}header,footer,nav,section{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
@@ -34,7 +34,8 @@ body.study h1{color:#ffecd1;letter-spacing:.03em}
 <section id="entrance"><button id="change">Change gate · E</button><button class="primary" id="open">Browse 3 exhibits</button></section>
 <section id="items" aria-label="River market" hidden><button>Fruit Cart</button><button>Steam Tower</button><button>Spice Bins</button></section>
 <section><button id="turn">Rotate 45°</button><button id="closer" aria-label="Zoom in">＋</button><button id="farther" aria-label="Zoom out">−</button>
-<button class="primary" id="visit" hidden>Visit exhibit</button><button id="steam" hidden>Vent steam</button><button id="scoop" hidden>Lift scoops</button><button id="next" hidden>Next exhibit</button><button id="back" hidden>Back to gate · K</button></section>
+<button class="primary" id="visit" hidden>Visit exhibit</button><button id="next" hidden>Next exhibit</button><button id="back" hidden>Back to gate · K</button>
+<span id="demo" hidden><button id="steam" hidden>Vent steam</button><button id="scoop" hidden>Lift scoops</button></span></section>
 </footer>
 <div id="error" role="alert" hidden><p>Unable to draw Kunlun. Enable WebGL in a supported browser and retry.</p><button onclick="location.reload()">Reload</button></div>
 <script src="cranes.js"></script>

@@ -28,6 +28,16 @@ const url=pathToFileURL(file).href;
     });
     await page.goto(url);
     const click=id=>page.locator('#'+id).click({timeout:4000});
+    async function repeatNext(){
+      const next=page.locator('#next'),back=page.locator('#back');
+      const spot=await next.boundingBox(),home=await back.boundingBox();
+      for(const expected of ['Spice Bins','Fruit Cart','Steam Tower']){
+        await page.mouse.click(spot.x+spot.width/2,spot.y+spot.height/2);
+        assert.equal(await title(),expected);
+        assert.deepEqual(await next.boundingBox(),spot);
+        assert.deepEqual(await back.boundingBox(),home);
+      }
+    }
     const checkPressed=async button=>{
       await button.hover();
       assert.equal(await button.getAttribute('aria-pressed'),'true');
@@ -161,6 +171,7 @@ const url=pathToFileURL(file).href;
     const selected=await picture();
     await caption('Exhibit',2,/wooden handles/);
     assert.equal(await uploads(),baseline,'Visit rebuilt the market');
+    await repeatNext();
     const stops=new Set([selected]);
     for(const [name,number,clue] of [['Spice Bins',3,/scoop/],['Fruit Cart',1,/spokes/]]){
       await click('next');assert.equal(await title(),name);
@@ -250,6 +261,8 @@ const url=pathToFileURL(file).href;
       assert(await page.locator('#detail').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
     }
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await click('visit');
+    await repeatNext();
     await click('lotus');
     await click('cranes');
     await click('together');

@@ -270,7 +270,7 @@ else {
     $('tide').hidden=!lotus;
     $('entrance').hidden=!gate;$('back').hidden=gate;
     $('items').hidden=$('visit').hidden=!s.browsing;
-    $('next').hidden=s.view!=='exhibit'||s.browsing;
+    $('demo').hidden=$('next').hidden=s.view!=='exhibit'||s.browsing;
     $('title').textContent=lotus?(cranes?'Reed dance':'Lotus tide'):gate?(s.facade?'Gallery':'Portal'):lake?'Moon Gate Lake':exhibits[s.item];
     $('detail').textContent=lotus?(cranes?'Slide Pose to study a wingbeat. Choose Together to match the landings.':'Drag to orbit. Unfold the flowers to hear their strings.'):gate?'Change the entrance or explore the river market.':lake?'Return to the gate to revisit your selection.':
       (s.browsing?'Preview ':'Exhibit ')+(s.item+1)+' of '+exhibits.length+' · '+
