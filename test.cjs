@@ -196,7 +196,7 @@ const {listen}=require('./listen.cjs');
 async function checkPlayback(suspended){
   let now=0, draw, pose;
   let resume;
-  const starts=[], controls=new Map();
+  const starts=[], levels=[], controls=new Map();
   function element(id){
     if(!controls.has(id))controls.set(id,{id,children:[],setAttribute(){},addEventListener(){}});
     return controls.get(id);
@@ -210,13 +210,13 @@ async function checkPlayback(suspended){
       now+=60;
       return {duration:length/rate,copyToChannel(){}};
     }
-    createGain(){return {gain:{},connect(){},disconnect(){}}}
+    createGain(){return {gain:{setTargetAtTime(value){levels.push(value)}},connect(){},disconnect(){}}}
     createBufferSource(){
       return {connect:node=>node,disconnect(){},stop(){},
         start(when,offset){starts.push([when,offset])}};
     }
   }
-  const buttons=['awaken','together','cranes','mute'].map(element);
+  const buttons=['awaken','together','cranes','mute','duet'].map(element);
   require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('./game.js'),'utf8'),{
     ...require('./cranes.js'),AudioContext,performance:{now:()=>now},devicePixelRatio:1,
     location:{hash:'#cranes'},matchMedia:()=>({matches:false}),addEventListener(){},
@@ -242,6 +242,12 @@ async function checkPlayback(suspended){
   assert.deepEqual(starts.splice(0),Array(4).fill([.248,0]));
   draw();assert.equal(pose,0);
   now=1248;draw();assert.equal(pose,1);
+  click('duet');
+  assert.deepEqual(levels,[0,0]);
+  click('duet');
+  assert.deepEqual(levels,[0,0,1,1]);
+  assert.deepEqual(starts,[]);
+  assert.equal(pose,1);
   click('together');
   assert.deepEqual(starts.splice(0).map(x=>x[1]),[1.008,1.838,1.008,1.838]);
   click('awaken');now+=500;click('awaken');

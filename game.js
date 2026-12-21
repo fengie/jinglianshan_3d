@@ -251,7 +251,6 @@ else {
     }
     if(s.view==='lotus'&&action==='mute'){
       muted=!muted;
-      $('mute').textContent=muted?'Unmute':'Mute';
       $('mute').setAttribute('aria-pressed',String(muted));
       if(muted)silence();
       else if(cranes&&playing!==null)play();
@@ -284,7 +283,7 @@ else {
     $('items').hidden=$('visit').hidden=!s.browsing;
     $('demo').hidden=$('next').hidden=s.view!=='exhibit'||s.browsing;
     $('title').textContent=lotus?(cranes?'Reed dance':'Lotus tide'):gate?(s.facade?'Gallery':'Portal'):lake?'Moon Gate Lake':exhibits[s.item];
-    $('detail').textContent=lotus?(cranes?'Slide Pose to study a wingbeat. Choose Together to match the landings.':'Drag to orbit. Unfold the flowers to hear their strings.'):gate?'Change the entrance or explore the river market.':lake?'Return to the gate to revisit your selection.':
+    $('detail').textContent=lotus?(cranes?'Together matches the landings. Turn Melody off to hear just wings and water.':'Drag to orbit. Unfold the flowers to hear their strings.'):gate?'Visit the river market or find the cranes in Lotus tide.':lake?'Return to the gate to revisit your selection.':
       (s.browsing?'Preview ':'Exhibit ')+(s.item+1)+' of '+exhibits.length+' · '+
       captions[s.item][s.browsing?0:1];
     $('light').textContent=names[hours.indexOf(nextHour(lotus?flowerHour:s.hour))];

@@ -10,7 +10,7 @@ This is a small second interpretation of the Kunlun gallery. It tests whether th
 
 ## Listen to Reed dance
 
-In this source build choose Lotus tide, Cranes, then Dance. Leave Duet on. Replay with Together to hear the two landings coincide. Drag halfway around the birds to exchange their places in the stereo field.
+In this source build choose Lotus tide, Cranes, then Dance. Turn Melody off to hear the wings and water alone. Replay with Together to match the landings. Turn Melody back on to hear both musical lines. Drag halfway around the birds to exchange their places in the stereo field.
 
 For a listening comparison, run `node PATH/listen.cjs answer` and `node PATH/listen.cjs together` from an empty folder, replacing PATH with the checkout directory. Play `answer.wav` and `together.wav` at the same volume. The second bird enters 0.83 seconds earlier in the second take. Both use the opening camera, full duet and same gain. These 48 kHz stereo files render the score directly. Check device startup, live switching and synchronization separately in the gallery. Existing files are preserved.
 
