@@ -71,11 +71,36 @@ for(const shift of [0,reedScore.answer]){
 // The new bank belongs only to the two linked water studies. The original
 // lake and gate share this builder and must not inherit flexible stems.
 const {model}=require('./renderer.js');
-for(const view of ['lotus','lake','gate']){
+// Probe the rendered triangles, independent of how a hall is assembled.
+// Cast along depth for a wall and along height for a walking surface.
+function surface(mesh,x,y,z,axis,tolerance){
+  const j=3-axis, v=axis===1?z:y, target=axis===1?y:z;
+  for(let i=0;i<mesh.length;i+=21){
+    const a=mesh[i], b=mesh[i+j];
+    const u=mesh[i+7]-a, w=mesh[i+7+j]-b;
+    const p=mesh[i+14]-a, q=mesh[i+14+j]-b;
+    const det=u*q-p*w;
+    if(Math.abs(det)<1e-9)continue;
+    const s=((x-a)*q-(v-b)*p)/det, t=((v-b)*u-(x-a)*w)/det;
+    if(s<0||t<0||s+t>1)continue;
+    const k=i+axis;
+    if(Math.abs(mesh[k]*(1-s-t)+s*mesh[k+7]+t*mesh[k+14]-target)<tolerance)return true;
+  }
+  return false;
+}
+for(const view of ['lotus','lake','gate','exhibit']){
   const [solid,lights]=model(view,0,0);
   assert(solid.every(Number.isFinite) && lights.every(Number.isFinite));
   const stems=solid.some((value,i)=>i%7===6 && value<0);
   assert.equal(stems,view==='lotus');
+  const [x,y,z,width]=view==='lotus'?[13,4.3,-39,11]:view==='lake'?[0,4.3,0,11]:[0,0,-32,8];
+  for(const side of [-1,1]){
+    for(const h of [.66,.73])
+      assert(surface(solid,x+side*.49*width,y+h*width,z+.4*width,2,.05*width),view+' upper hall support');
+    if(view==='exhibit'||view==='gate')
+      for(const distance of [18.2,22,26.3,27.4,32])
+        assert(surface(solid,.1,0,side*distance,1,.06),view+' hall approach at '+distance);
+  }
   if(stems){
     assert(solid.length/7<=61929+27000);
     assert(lights.length/7<80);

@@ -365,6 +365,13 @@
           lamp(x+s*w*.79,y+h*.69,z+.49*w,.105*w)
         }
         roof(x,y+h,z,w,.72*w,w*.31)
+        // The ridge reaches the next floor only in the middle. Carry the
+        // upper walls through the sloping roof and seat the columns on a sill.
+        if(i+1<levels){
+          box(x,y+h+.11*w,z,1.06*w,.26*w,.74*w,wood)
+          box(x,y+h+.21*w,z,1.14*w,.05*w,.86*w,red)
+          box(x,y+h+.235*w,z,1.18*w,.012*w,.89*w,gold)
+        }
         y+=h+w*.24
         w*=.78
       }
@@ -418,6 +425,18 @@
       for(const s of sides){
         for(const z of [-12,-7,1,8,14]) pine(s*(14+random()*4),0,z,1+random())
         for(const z of [-15,15]) hall(s*12,0,z,5,2)
+        // The twin halls stand beyond the tiled court. Step the foundation
+        // down toward the water and carry the court axis to each threshold.
+        for(let i=0;i<3;i++)
+          box(0,-.31-i*.58,s*32,14+i*1.4,.6,11+i*1.2,i===1?0x455865:stone)
+        box(0,-.23,s*22.25,5.2,.5,9,stone)
+        for(const side of sides){
+          box(side*2.45,.18,s*22.25,.29,.34,9,0x455865)
+          for(const z of [18,22.25,26.5]){
+            box(side*2.45,.18,s*z,.46,1.32,.46,stone)
+            box(side*2.45,.87,s*z,.54,.13,.54,jade)
+          }
+        }
         hall(0,0,s*32,8,3)
       }
       if(view==='gate'){
