@@ -225,7 +225,9 @@
           col=mix(col,lake,scatter*(.62+.09*swell+.15*brush));
           col+=vec3(1.,.81,.48)*glint*(.06+.19*exp(-6.*abs(r.x+.38)));
         }
-        col=mix(mist,col,smoothstep(0.,.135,abs(r.y)));
+        // A roof can lie on the horizon and still be close to the visitor.
+        float farBank=pass==0.?1.:smoothstep(76.,138.,distance(eye,world));
+        col=mix(col,mist,farBank*(1.-smoothstep(0.,.21,abs(r.y))));
       }
       if(study>0.){
         vec3 ray=normalize(world-eye);

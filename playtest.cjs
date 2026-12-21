@@ -97,6 +97,31 @@ async function compareMix(browser){
       return hash(shot);
     };
     const initial=await picture();
+    // At noon the far water should settle without a band of mist erasing the middle roof.
+    const desktop=page.viewportSize();
+    await page.setViewportSize({width:900,height:600});
+    await click('lake');
+    const contrast=await page.evaluate(async data=>{
+      const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
+      const image=await createImageBitmap(new Blob([bytes],{type:'image/png'}));
+      const ctx=new OffscreenCanvas(image.width,image.height).getContext('2d');
+      ctx.drawImage(image,0,0);
+      image.close();
+      function vertical(x,y,w,h){
+        const {data:p}=ctx.getImageData(x,y,w,h);
+        let total=0;
+        for(let i=4*w;i<p.length;i+=4){
+          const j=i-4*w;
+          total+=Math.abs(.299*(p[i]-p[j])+.587*(p[i+1]-p[j+1])+.114*(p[i+2]-p[j+2]));
+        }
+        return total/(w*(h-1));
+      }
+      return [vertical(54,350,122,33),vertical(725,350,122,33),vertical(399,230,102,26)];
+    },(await page.screenshot()).toString('base64'));
+    assert(contrast[0]<9 && contrast[1]<9 && contrast[2]>5,'Lake and roof contrast '+contrast);
+    await click('gate');
+    await page.setViewportSize(desktop);
+    assert.equal(await picture(),initial);
     const moment=page.getByRole('slider',{name:'Hold frame'});
     assert.equal(await moment.count(),0);
     await page.emulateMedia({reducedMotion:'reduce'});
