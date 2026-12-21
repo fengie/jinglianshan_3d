@@ -92,7 +92,7 @@ else {
       voice=null;
     }
   }
-  async function play(){
+  async function play(startPose){
     silence();
     if(muted)return;
     const token=generation;
@@ -128,8 +128,17 @@ else {
         }
         out.connect(context.destination);
       }
-      const when=context.currentTime+.008;
-      const offset=cranes?(performance.now()-playing)/1000+.008:0;
+      const lead=.008, when=context.currentTime+lead;
+      let offset=0;
+      if(cranes){
+        const scheduled=performance.now()+lead*1000;
+        // Cold synthesis isn't part of the dance. If a delayed resume has
+        // already shown later poses, join them without rewinding the birds.
+        if(startPose===dance){
+          offset=dance;
+          playing=scheduled-dance*1000;
+        }else offset=Math.max(0,(scheduled-playing)/1000);
+      }
       // Advance only the partner's two stems. Keep the same recordings and clock.
       for(const [i,src] of mix.sources.entries()){
         const at=offset+(i%2?reedScore.answer-answer:0);
@@ -167,7 +176,7 @@ else {
       const framing=s.browsing ? .72 : s.view==='exhibit' ? 1.17 : 1;
       const lotus=s.view==='lotus', hour=lotus?flowerHour:s.hour;
       if(lotus&&cranes&&playing!==null){
-        showPose(Math.min(reedScore.duration,(performance.now()-playing)/1000));
+        showPose(Math.min(reedScore.duration,Math.max(dance,(performance.now()-playing)/1000)));
       }
       if(lotus&&began!==null){
         const t=reduce.matches?1:Math.min(1,Math.max(0,(performance.now()-began)/3800));
@@ -195,7 +204,7 @@ else {
       else{
         if(dance>=reedScore.duration)dance=0;
         playing=performance.now()-dance*1000;
-        play();
+        play(dance);
         showPose(dance);
       }
       if(!frame)frame=requestAnimationFrame(draw);

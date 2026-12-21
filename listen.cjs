@@ -1,5 +1,4 @@
-// Render the complete phrase from the opening camera, including the first
-// samples a real-time player may skip while starting the audio device.
+// Render the complete phrase from the opening camera without a device.
 'use strict';
 const {reedScore, reedPair, breathPair, reedPan}=require('./cranes.js');
 const rate=48000;

@@ -93,6 +93,67 @@ for(const rate of [44100,48000]){
 
 // Compare the export against a separately timed performance at every sample.
 const {listen}=require('./listen.cjs');
+// Drive the actual gallery controls with a deterministic cold audio device.
+// No WebGL, speakers or wall-clock timing needed for the scheduling check.
+async function checkPlayback(suspended){
+  let now=0, draw, pose;
+  let resume;
+  const starts=[], controls=new Map();
+  function element(id){
+    if(!controls.has(id))controls.set(id,{id,children:[],setAttribute(){},addEventListener(){}});
+    return controls.get(id);
+  }
+  const canvas={...element('canvas'),clientWidth:640,clientHeight:480};
+  class AudioContext {
+    state=suspended?'suspended':'running'; sampleRate=48000;
+    resume(){return new Promise(resolve=>{resume=resolve})}
+    get currentTime(){return now/1000}
+    createBuffer(_,length,rate){
+      now+=60;
+      return {duration:length/rate,copyToChannel(){}};
+    }
+    createGain(){return {gain:{},connect(){},disconnect(){}}}
+    createBufferSource(){
+      return {connect:node=>node,disconnect(){},stop(){},
+        start(when,offset){starts.push([when,offset])}};
+    }
+  }
+  const buttons=['awaken','together','cranes','mute'].map(element);
+  require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('./game.js'),'utf8'),{
+    ...require('./cranes.js'),AudioContext,performance:{now:()=>now},devicePixelRatio:1,
+    location:{hash:'#cranes'},matchMedia:()=>({matches:false}),addEventListener(){},
+    ResizeObserver:class{observe(){}},requestAnimationFrame(fn){draw=fn;return 1},
+    window:{makeScene:()=>scene=>{pose=scene.dance}},
+    document:{getElementById:element,querySelector:()=>canvas,querySelectorAll:()=>buttons,
+      addEventListener(){},body:{classList:{toggle(){}}}}
+  });
+  const click=id=>element(id).onclick();
+  click('awaken');
+  if(suspended){
+    now=500;draw();assert.equal(pose,.5);
+    if(suspended==='cancel')click('awaken');
+    // Let the VM adopt the host promise and drain both sets of microtasks.
+    resume();await new Promise(setImmediate);
+    if(suspended==='cancel')assert.deepEqual(starts,[]);
+    else{
+      assert.deepEqual(starts.map(x=>x[1]),Array(4).fill(.748));
+      draw();assert.equal(pose,.74);
+    }
+    return;
+  }
+  assert.deepEqual(starts.splice(0),Array(4).fill([.248,0]));
+  draw();assert.equal(pose,0);
+  now=1248;draw();assert.equal(pose,1);
+  click('together');
+  assert.deepEqual(starts.splice(0).map(x=>x[1]),[1.008,1.838,1.008,1.838]);
+  click('awaken');now+=500;click('awaken');
+  assert.deepEqual(starts.splice(0).map(x=>x[1]),[1,.83+1,1,.83+1]);
+  click('cranes');click('awaken');
+  assert.deepEqual(starts.map(x=>x[1]),[0]);
+}
+for(const mode of [false,'late','cancel'])checkPlayback(mode).catch(error=>{
+  console.error(error);process.exitCode=1;
+});
 assert.throws(()=>listen('other'),/Choose/);
 for(const mode of ['answer','together']){
   const wav=listen(mode), reverse=listen(mode,180);
