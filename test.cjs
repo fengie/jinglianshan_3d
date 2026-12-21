@@ -48,3 +48,17 @@ for(const shift of [0,reedScore.answer]){
   const sample=Math.round(48000*(reedScore.land+shift));
   assert(answer.slice(sample,sample+2400).some(x=>Math.abs(x)>.12));
 }
+
+// The new bank belongs only to the two linked water studies. The original
+// lake and gate share this builder and must not inherit flexible stems.
+const {model}=require('./renderer.js');
+for(const view of ['lotus','lake','gate']){
+  const [solid,lights]=model(view,0,0);
+  assert(solid.every(Number.isFinite) && lights.every(Number.isFinite));
+  const stems=solid.some((value,i)=>i%7===6 && value<0);
+  assert.equal(stems,view==='lotus');
+  if(stems){
+    assert(solid.length/7<=61929+27000);
+    assert(lights.length/7<80);
+  }
+}

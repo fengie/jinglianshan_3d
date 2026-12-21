@@ -16,6 +16,12 @@
     void main(){
       world=point;
       tint=pigment;
+      if(abs(pass)==1. && pigment.a<0.){
+        float gust=sin(point.x*.64+point.z*.54-wind*2.);
+        world.x+=point.y*point.y*(.046+.054*gust);
+        world.z+=.039*point.y*sin(point.z+wind*3.);
+        tint.a=.09+.16*smoothstep(.8,2.5,point.y);
+      }
       if(abs(pass)==3.){
         float a=point.x, t=point.y, w=point.z, row=pigment.x, second=pigment.y;
         float open=smoothstep(0.,1.,bloom*1.65-.38*second-.22*row);
@@ -239,6 +245,53 @@
       drum(x,y-s*1.2,z,s*.045,s*.65,red)
       push(lights,[x,y,z],fire,1,s)
     }
+    // Folded paper cups. Thin wax edges pass more light than the pleats.
+    function votive(x,z,r,phase){
+      const at=(a,t,h)=>[x+r*t*cos(a),.025+r*h,z+r*t*sin(a)]
+      drum(x,.01,z,.43*r,.09*r,0x7b4835,.75*r,.18,8)
+      for(let k=0;k<8;k++){
+        const a=phase+k*tau/8
+        for(const sign of sides){
+          const foot=at(a,.23,.1), rim=at(a+sign*.45,.79,.32)
+          const fold=at(a,.65,.45),tip=at(a,.94,.9+.1*cos(k*3))
+          face(foot,rim,fold,null,0xff6d54,.76)
+          face(fold,rim,tip,null,sign>0?0xffbf80:0xff8464,.93)
+        }
+      }
+      drum(x,.05,z,r*.3,r*.82,0xfff1ad,0,1,7)
+      push(lights,[x,.05+.63*r,z],0xff9c52,1,r*1.35)
+    }
+    // Negative alpha marks flexible stems only. Deflect their mirror by the same amount.
+    function rushes(x,z,h,count){
+      for(let i=0;i<count;i++){
+        const a=random()*tau,r=random(),dx=x+cos(a)*r,dz=z+sin(a)*r*.69
+        const plume=i%5===0, height=h*(.43+random()*.51)*(plume?1.41:1)
+        const lean=(.24+random()*.85)*(plume?.44:1)
+        const p=(t,w)=>[dx+cos(a)*lean*t*t-w*sin(a),
+          height*t*(plume?1:1.43-.62*t),dz+sin(a)*lean*t*t+w*cos(a)]
+        function ribbon(t,u,b,c,color,v){
+          for(const q of [p(t,-b),p(t,b),p(u,c),p(t,-b),p(u,c),p(u,-c)])
+            push(mesh,q,color,v,-1)
+        }
+        const w=plume ? .013 : .025+.045*random()
+        for(let j=0;j<4;j++)ribbon(j/4,(j+1)/4,w*(1-j*j/16),w*(1-(j+1)**2/16),
+          plume?0xcebd78:i%2?0x409982:0x22777a,.51+j*.24)
+        if(plume){
+          ribbon(1,1.11,.014,.063,0xf3c589,1)
+          ribbon(1.11,1.25,.063,.002,0xffedbd,1.2)
+        }
+      }
+    }
+    function procession(){
+      for(const [x,z,h,n] of [[-6.1,28,1.88,48],[-5.2,29,.98,22],[6.4,27.4,2.25,53],[5.1,28.5,1.07,29],
+          [7.9,19,1.18,29],[-8.6,20,.92,38],[-9.4,15,1.6,36],[10.7,13,1.5,25]])rushes(x,z,h,n)
+      for(const [x,z,r] of [[-4.3,28,.56],[4.82,27,.36],[5.38,25.9,.21],[-5.2,24,.26],
+          [-6.7,19,.53],[6.8,21,.39],[8,18,.29],[-8.4,17,.2]])votive(x,z,r,random())
+      for(let i=0;i<29;i++){
+        const z=13-i*1.18
+        votive(-5.4+4.2*sin(.28*i-1.2)+random()*1.4,z,.12+.18*random(),i)
+      }
+    }
     function pine(x,y,z,s){
       drum(x,y,z,.36*s,4*s,wood,.16*s,0,7,1,.5*s)
       for(let i=0;i<5;i++){
@@ -322,12 +375,13 @@
             pine(x,y,z,.46+random()*.89)
           }
         }else for(let i=0;i<7;i++) pine(s*(7+i*3),i<3?2:0,3+random()*4,.66+random()*.6)
-        for(let i=0;i<5;i++){
+        if(view!=='lotus')for(let i=0;i<5;i++){
           const z=13+i*5,x=s*(12+i*1.55)
           drum(x,0,z,.66,1.8,jade)
           lamp(x,2.4,z,1.1)
         }
       }
+      if(view==='lotus')procession()
     }else{
       box(0,-.32,0,40,.6,36,0x455865)
       for(let i=-8;i<=8;i++)for(let j=-7;j<=7;j++)
@@ -466,6 +520,7 @@
       strip(2,1,(u,v)=>[0,u*2-1,(v*2-1)*.5*(1-Math.abs(u*2-1)),(i*73%131)/131,i%2,3,i/130])
     return new Float32Array(data)
   }
+  if(typeof module!=='undefined'){module.exports={model};return}
   window.makeScene=function(canvas){
     const gl=canvas.getContext('webgl',{alpha:false,antialias:true,preserveDrawingBuffer:true})
     if(!gl) throw Error('WebGL unavailable')
