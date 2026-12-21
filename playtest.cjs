@@ -46,6 +46,29 @@ const url=pathToFileURL(file).href;
     }
     assert.equal(phases.size,4);
     await click('light');assert.notEqual(await picture(),day);
+    // Keep exhibit framing fixed. Free orbit resets when the view changes.
+    const sweep=async()=>{
+      const {x,y,width,height}=await page.locator('canvas').boundingBox();
+      const a=x+width/2,b=y+height/2;
+      await page.mouse.move(a,b);
+      await page.mouse.down();
+      const samples=[];
+      for(const offset of [0,.125,.25,0]){
+        await page.mouse.move(a+offset*width,b);
+        samples.push(await picture());
+      }
+      await page.mouse.up();
+      assert.equal(samples[3],samples[0],'Drag must return to the same frame');
+      assert.equal(new Set(samples).size,3,'A drag must change the view');
+      return samples;
+    };
+    const dusk=await sweep();
+    for(let i=0;i<3;i++)await click('light');
+    const noon=await sweep();
+    assert.equal(noon[0],day);
+    dusk.forEach((shot,i)=>assert.notEqual(shot,noon[i]));
+    await click('light');
+    assert.deepEqual(await sweep(),dusk,'Restoring dusk must recover every angle');
     await click('visit');
     const selected=await picture();
     await click('next');assert.equal(await title(),'Spice Bins');
