@@ -79,7 +79,15 @@ function settlement(s,walk,announce,effect){
   }
   function deliver(a,w){
     if(a.load!==w.input)return false
-    a.load=null;w.stock++;a.served++;note(a,w);return true
+    const donor=a===s.you?'You':a.id
+    w.delivery={donor,time:s.time}
+    a.load=null;w.stock++;a.served++;note(a,w)
+    if(a===s.you){
+      announce('You supplied '+w.input+' · Insight +1. Find '+w.owner+' and press T to share the news.', 'supply')
+    }else if(distance(s.you,w)<6){
+      announce(donor+' brought '+w.input+' to '+w.id+'.', 'supply')
+    }
+    return true
   }
   function update(dt){
     for(const w of shops)w.need=Math.min(1.5,w.need+w.rate*dt)

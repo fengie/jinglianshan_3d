@@ -30,12 +30,31 @@ body.study main{background:#0b1e2c}body.study header,body.study footer{backgroun
 body.study h1{color:#ffecd1;letter-spacing:.03em}
 #score{flex-basis:100%;justify-content:center}#cranes{min-width:85px}
 @media(max-width:700px){body.study #awaken{min-width:85px}#cranes{min-width:65px}body.study aside{padding-bottom:6px}body.study h1{font-size:20px}body.study #detail{font-size:12px}}
+#roadPanel{position:absolute;inset:0;pointer-events:none;text-shadow:0 2px 3px #10202a}
+#roadPanel button,#roadPanel dialog{pointer-events:auto}
+#roadPanel dialog{background:#182735f5;color:inherit;border:1px solid #dbb473;padding:22px;max-width:min(430px,92vw);max-height:85dvh}
+#roadPanel dialog::backdrop{background:#0c1c2c55}
+#trail,#roadStatus,#roadHelp{position:absolute;padding:12px 16px;background:#10202abb}
+#trail{right:0;max-width:52%;text-align:right}
+#roadStatus{max-width:48%}
+#roadHelp{bottom:0;left:0;right:0;text-align:center}
+#roadPanel progress{display:block;max-width:100%;accent-color:#7de7d8}
+body.road main>aside,body.road footer{display:none}
 </style>
 <header><b>Jinglianshan 3D</b><nav aria-label="Travel">
-<button id="gate">Gate</button><button id="browse">Browse</button><button id="lake">Lake</button><button id="lotus">Lotus tide</button><button id="light">Set dusk</button></nav></header>
+<button id="gate">Gate</button><button id="browse">Browse</button><button id="lake">Lake</button><button id="lotus">Lotus tide</button><button id="road">Character study</button><button id="light">Set dusk</button></nav></header>
 <main>
 <canvas aria-label="Kunlun gallery. Drag to orbit or use Rotate."></canvas>
 <aside aria-live="polite"><small id="region"></small><h1 id="title"></h1><span id="detail"></span></aside>
+<div id="roadPanel" hidden>
+<div id="roadStatus"><div id="vitals"></div><progress max="100" value="100"></progress></div>
+<div id="trail"></div>
+<div id="roadHelp"><div role="status" id="speech"></div>
+<small>WASD move · Drag to look · Shift dash · Space strike · E use · T talk</small>
+<button id="studySound">Mute</button> <button id="pause">Pause</button> <button id="leave">Return to gallery</button></div>
+<dialog><small>MEDICINE ROAD</small><h2>Movement and trade study</h2><p>Follow the straw hat north or visit the potters in the east. Residents work without you. If a red surge catches someone, strike beside them.</p><p>Press T to share what you saw. Press again to speak to another nearby resident. Press E at a green ring to gather a root or clay. Deliver it at the matching workshop for insight. Once someone makes a tonic or jar, use E there to cultivate. Rest pauses the valley. Progress lasts until restart or close.</p>
+<button id="start">Begin study</button> <button id="reset" hidden>Start over</button> <button id="exitStudy">Return to gallery</button></dialog>
+</div>
 </main>
 <footer>
 <section id="score" aria-label="Dance settings" hidden><label>Pose <input type="range" id="pose" min="0" max="530" value="0" step="1"></label><button id="together" aria-pressed="false">Together</button><button id="duet" aria-pressed="true">Melody</button></section>
@@ -52,5 +71,10 @@ body.study h1{color:#ffecd1;letter-spacing:.03em}
 <div id="error" role="alert" hidden><p>Unable to draw Kunlun. Enable WebGL in a supported browser and retry.</p><button onclick="location.reload()">Reload</button></div>
 <script src="cranes.js"></script>
 <script src="renderer.js"></script>
+<script src="loom.js"></script>
+<script src="residents.js"></script>
+<script src="valley.js"></script>
+<script src="figures.js"></script>
+<script src="crossing.js"></script>
 <script src="game.js"></script>
 </html>

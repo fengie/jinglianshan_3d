@@ -44,6 +44,8 @@
         world.y+=1.26*smoothstep(0.,.78,t);
         world.z+=1.12*smoothstep(.22,1.06,t);
         tint.a=0.;
+      }else if(pass==1. && pigment.a==-2.){
+        tint=pigment;
       }else if(abs(pass)==1. && pigment.a<0.){
         float gust=sin(point.x*.64+point.z*.54-wind*2.);
         world.x+=point.y*point.y*(.046+.054*gust);
@@ -193,6 +195,19 @@
         return;
       }else{
         float d=distance(eye,world);
+        if(tint.a < -1.5){
+          // Two scales of pattern in garment space. Fade the fine thread at distance.
+          vec2 uv=tint.xy;
+          vec2 tile=abs(fract(uv*vec2(6.,4.))-.5);
+          float motif=1.-smoothstep(.037,.085,abs(tile.x+tile.y-.36));
+          float piping=1.-smoothstep(.009,.022,abs(uv.y-.92));
+          float lift=1.-smoothstep(3.,8.,d);
+          vec3 silk=mix(vec3(.034,.105,.19),vec3(.055,.47,.47),uv.y);
+          silk+=vec3(.17,.22,.19)*motif*(.34+.66*lift);
+          vec3 thread=vec3(1.,.71,.29);
+          gl_FragColor=vec4(mix(silk,thread,max(piping,step(.975,uv.y)))*tint.z,1.);
+          return;
+        }
         col=mix(tint.rgb,tint.rgb*vec3(.26,.39,.61),night*(1.-tint.a));
         if(displayLight.y>0.){
           vec3 d=world-displayLight;
@@ -468,11 +483,49 @@
       drum(x+w*.36,h,z,w*.29,w*.25,0x568393,0,0,7,.84,w*.12)
     }
     if(view==='crossing'){
+      // Sun loom beyond the north water. Keep its supports outside the camera orbit.
+      for(const [x,y,z,w,h,d,a,color] of sunLoom){
+        const c=cos(a),s=sin(a)
+        const p=(i,j,k)=>[7*(x+(i*w*c-j*h*s)/2),8+7*(y+(i*w*s+j*h*c)/2),-32+7*(z+k*d/2)]
+        const side=(...pts)=>face(...pts,parseInt(color,16),color==='ffe395'?.87:0)
+        for(const k of sides){
+          side(p(-1,-1,k),p(1,-1,k),p(1,1,k),p(-1,1,k))
+          side(p(k,-1,-1),p(k,1,-1),p(k,1,1),p(k,-1,1))
+          side(p(-1,k,-1),p(-1,k,1),p(1,k,1),p(1,k,-1))
+        }
+      }
+      for(const sign of sides){
+        for(let i=0;i<6;i++){
+          const x=sign*(12.4+.87*sin(i*5)),z=-12+4.8*i
+          drum(x,-1,z,2,1.4,0x395762,1.45,0,7)
+          shorePine(x,.35,z,.67+.19*cos(i*4))
+          for(let j=0;j<13;j++){
+            const a=j*2.4,r=.3+j*.087
+            drum(x+cos(a)*r,.4,z+sin(a)*r,.12,.21,0xb33828,.21,.22,5)
+          }
+        }
+        for(let i=0;i<10;i++){
+          const x=sign*(16+i*2.2),z=-35+4*cos(i)
+          const h=5+10*sin(i*2)**2
+          drum(x,-1,z,5,h,0x365360,2.8,0,7,.9,-sign*1.1)
+          shorePine(x-sign,h-1,z,1.16)
+        }
+      }
       // The open road is kept clear at shoulder height for the tracking camera.
       box(0,-.65,0,180,.8,180,0x316974)
       box(0,-.56,0,21,1,27,0x607e70)
-      for(let i=-4;i<=4;i++)for(let j=-5;j<=5;j++)
-        box(i*2.3,-.078,j*2.42,2.28,.15,2.4,(i+j)%3?0x879b96:0x8fa49c)
+      for(let i=-4;i<=4;i++)for(let j=-5;j<=5;j++){
+        const road=Math.abs(i)<=1||j===3
+        box(i*2.3,-.078,j*2.42,2.28,.15,2.4,road?((i+j)%3?0x928878:0xaa9882):0x476466)
+      }
+      for(const sign of sides){
+        for(const x of [3.34,3.43])box(sign*x,.001,0,.026,.003,26.4,gold,.35)
+        for(let j=-6;j<=6;j++){
+          const z=j*1.94
+          drum(sign*3.38,.002,z,.136,.008,gold,.136,.4,4)
+          drum(sign*3.38,.011,z,.086,.008,ink,.086,0,4)
+        }
+      }
       for(const sign of sides){
         for(let j=-4;j<=4;j++){
           const z=j*3
@@ -485,7 +538,7 @@
         hall(sign*31,0,-26,11,3)
       }
       hall(-3,0,31,8,2)
-      hall(0,0,-36,13,3)
+      hall(0,0,-42,10,1)
       for(const side of sides){
         for(let i=0;i<12;i++){
           const x=side*(4+random()*18)

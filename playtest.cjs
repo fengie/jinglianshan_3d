@@ -494,6 +494,24 @@ async function compareMix(browser){
     await page.waitForSelector('#title:not(:empty)');
     assert.equal(await title(),'Portal');await picture();
     assert.deepEqual(errors,[]);
+    await click('road');
+    await click('start');
+    await page.keyboard.down('w');
+    await page.clock.runFor(180);
+    await page.keyboard.up('w');
+    await click('studySound');
+    assert.equal(await page.locator('#studySound').textContent(),'Unmute');
+    await page.keyboard.press('Escape');
+    await click('reset');
+    await click('reset');
+    await click('leave');
+    assert(await page.locator('#roadPanel').isHidden());
+    await click('lotus');
+    await click('gate');
+    await click('road');
+    await click('exitStudy');
+    assert(await page.locator('#roadPanel').isHidden());
+    assert.deepEqual(errors,[]);
     await compareMix(browser);
     const receipt={revision,engine:'WebGL',engineVersion:browser.version(),platform:process.platform,
       scenario:'gallery-v2',expected,observed,result:'pass',sha256:hash(bytes),

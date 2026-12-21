@@ -75,3 +75,15 @@ function firstJar(talk){
 }
 assert(firstJar(true)+4<firstJar(false))
 console.log('Independent trades, changing circumstances and one rescue passed')
+
+for(const hz of [30,60,120]){
+  const world=valley(), p=world.you.pose
+  let peak=0
+  for(let i=0;i<3*hz;i++){
+    world.tick(1/hz,i<hz/2?1:i<hz?-1:0,0)
+    peak=Math.max(peak,Math.abs(p.tail))
+    if(i%(hz/2)===0)assert(figures(world).every(Number.isFinite))
+  }
+  assert(peak>.04 && peak<.65)
+  assert(Math.abs(p.tail)<.001 && p.trail<.001 && p.stride<.001)
+}

@@ -2,6 +2,22 @@
 function valley(announce=()=>{}) {
   const body=(x,z,coat)=>({x,z,coat,yaw:Math.PI,walk:0,step:0,cast:0,hit:0})
   const you={...body(0,10,0x264260),seen:{}}
+  // Simulation owns intent and contact. Only the visible rig has inertia.
+  const pose=you.pose={yaw:you.yaw,stride:0,turn:0,tail:0,velocity:0,trail:0}
+  function animate(dt){
+    const error=Math.atan2(Math.sin(you.yaw-pose.yaw),Math.cos(you.yaw-pose.yaw))
+    const change=error*(1-Math.exp(-17*dt))
+    pose.yaw+=change
+    const speed=Math.min(1,you.step/5.6)
+    pose.stride+=(speed-pose.stride)*(1-Math.exp(-17*dt))
+    pose.turn+=(Math.max(-1,Math.min(1,error))-pose.turn)*(1-Math.exp(-13*dt))
+    pose.trail+=(Math.min(1.35,you.step/5.6)-pose.trail)*(1-Math.exp(-6*dt))
+    // Critically damped tip offset. A turn gives the tie a lateral impulse.
+    const rate=9,decay=Math.exp(-rate*dt)
+    const c=pose.velocity+rate*pose.tail+change*3
+    pose.velocity=(c*(1-rate*dt)-rate*pose.tail)*decay
+    pose.tail=(pose.tail+c*dt)*decay
+  }
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
   const shop=(id,x,z,owner,input,product,need,rate)=>({id,x,z,owner,input,product,need,rate,stock:0,output:0})
   const source=(id,x,z,item,stock,period,risk)=>({id,x,z,item,stock,capacity:stock,period,risk,refill:period,safeUntil:0})
@@ -46,7 +62,7 @@ function valley(announce=()=>{}) {
       const {site,friend}=contacts()
       if(key==='e'&&site){
         if(site.input){
-          if(sim.deliver(you,site)){s.insight++;announce('Delivered to '+site.id+'  ·  Insight +1');return}
+          if(sim.deliver(you,site)){s.insight++;return}
           if(site.output&&s.insight>=s.realm){
             site.output--;s.insight-=s.realm;s.realm++;s.qi=100
             you.cast=1;effect('bloom',you,1.5)
@@ -105,6 +121,7 @@ function valley(announce=()=>{}) {
     for(const p of sources)if(distance(you,p)<3)sim.note(you,p)
     for(const w of shops)if(distance(you,w)<3)sim.note(you,w)
     sim.update(dt)
+    animate(dt)
   }
   return Object.assign(s,{act,tick,nearest,contacts})
 }

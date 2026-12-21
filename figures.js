@@ -1,13 +1,18 @@
 // Lathed cloth sections, joint-to-joint sleeves and swept ribbons in world space.
-function figures(s,buffer=new Float32Array(196608)){
+function figures(s,buffer=new Float32Array(262144)){
   const {sin,cos,PI}=Math,tau=PI*2, t=s.time
   const hair=0x202034,brass=0xf7bf60,cream=0xffe7b7,skin=0xdc9b72
   let n=0
   function triangle(a,b,c,color,k,e){
     for(const p of [a,b,c]){
       buffer[n++]=p[0];buffer[n++]=p[1];buffer[n++]=p[2]
-      buffer[n++]=(color>>16)*k/255;buffer[n++]=(color>>8&255)*k/255
-      buffer[n++]=(color&255)*k/255;buffer[n++]=e
+      if(e===-2){
+        buffer[n++]=p[3];buffer[n++]=p[4];buffer[n++]=p[5]
+      }else{
+        buffer[n++]=(color>>16)*k/255;buffer[n++]=(color>>8&255)*k/255
+        buffer[n++]=(color&255)*k/255
+      }
+      buffer[n++]=e
     }
   }
   function ribbon(point,count,color,e=0,shade=false){
@@ -54,12 +59,19 @@ function figures(s,buffer=new Float32Array(196608)){
   }
   for(const a of [s.you,...s.people]){
     const hero=a===s.you, runner=a.style==="basket"
-    const u=sin(a.yaw),v=cos(a.yaw),stride=Math.min(a.step/2,1),swing=sin(a.walk)*stride
+    const pose=a.pose,yaw=pose?.yaw??a.yaw
+    const u=sin(yaw),v=cos(yaw),stride=pose?.stride??Math.min(a.step/2,1),swing=sin(a.walk)*stride
     const lift=.032*Math.abs(swing)+.009*sin(t*3+a.x)
     const bend=(a.progress>0&&!a.step?.32:0)+a.hit*.48
-    const attack=hero&&a.cast?Math.sin(Math.min(1,(.68-a.cast)/.44)*PI):0
-    const lean=bend+attack*.18
-    const point=(x,y,z)=>[a.x+v*x+u*z,y,a.z+v*z-u*x]
+    const attack=hero&&a.cast&&!a.dash?Math.sin(Math.min(1,(.68-a.cast)/.44)*PI):0
+    const lean=bend+attack*.18+stride*.1+(a.dash>0?.22:0)
+    const point=(x,y,z)=>{
+      const upper=Math.max(0,Math.min(1,(y-.88)*1.7))
+      const twist=upper*(swing*.19-attack*.44)
+      const dx=x*cos(twist)+z*sin(twist)+(pose?.turn||0)*upper*.14
+      const dz=z*cos(twist)-x*sin(twist)
+      return [a.x+v*dx+u*dz,y,a.z+v*dz-u*dx]
+    }
     function section(low,high,c,e=0,depth=.8){
       ribbon((f,j)=>{
         const [x,y,z,r]=j?high:low
@@ -69,14 +81,47 @@ function figures(s,buffer=new Float32Array(196608)){
     section([0,.052,0,.52],[0,.052,0,0],0x43545a)
     for(const side of [-1,1]){
       const z=side*swing*.32,h=.06+Math.max(0,cos(a.walk)*side)*stride*.19
-      section([side*.15,h,z,.094],[side*.145,.76,0,.11],hair)
+      const knee=[side*.146,.48+h*.48,z*.51+.108*stride,.099]
+      section([side*.15,h,z,.084],knee,hair)
+      section(knee,[side*.145,.91,0,.12],hair)
       section([side*.15,h,z+.06,.107],[side*.15,h+.11,z,.098],0x302837,0,1.48)
     }
     const waist=.97+lift-bend, shoulder=waist+.52, head=shoulder+.22
     const hem=runner?.48:.23
     const sway=.065*sin(t*2+a.walk*.35)
-    section([sway,hem,-stride*.15,.38],[0,waist,0,.21],a.coat)
-    section([sway,hem,-stride*.15,.38],[sway,hem+.045,-stride*.14,.38],brass)
+    if(hero){
+      // Bias-cut outer panels, UVs anchored to the pattern before deformation.
+      // Keep the vent facing forward, let each panel lag its corresponding leg.
+      for(const side of [-1,1]){
+        for(let row=0;row<5;row++){
+          ribbon((u,j)=>{
+            const v=(row+j)/5, free=v*v
+            const angle=u*PI+.16*free*(1-u)
+            const pleat=sin(9*angle+.6*v)
+            const r=.216+.208*v+.041*v*pleat
+            const fall=.75+.085*cos(2*angle)+.032*pleat
+            const trail=free*(.1*stride+.035*sin(t*2+side))
+            const p=point(side*r*sin(angle)+sway*free,waist-v*fall+.07*free*Math.abs(swing),
+              .86*r*cos(angle)-trail+.14*side*swing*free)
+            return [...p,u,v,.84+.18*cos(9*angle+.6*v)+.09*sin(angle)]
+          },18,0,-2)
+        }
+        // Split shoulder cape with enamel clasps and a trailing pair of ties.
+        for(let layer=0;layer<3;layer++){
+          const edge=layer===2
+          ribbon((u,j)=>{
+            const v=(layer+j)/3,b=u*PI
+            return point(side*(.15+.32*v)*sin(b),shoulder+.07-v*(.22+.06*cos(b*4)),
+              lean+(.145+.18*v)*cos(b))
+          },14,edge?brass:0x257873,edge?.23:0,true)
+        }
+        ribbon((u,j)=>point(side*(.125+.13*u)+.085*(j-.5)+.14*u*sin(3*t-6*u+side),
+          waist-u*(side>0?.68:.5)+.04*sin(6*u+t*3)*u,-.2-u*(.29+stride*.27)),9,side>0?0xc83327:brass)
+      }
+    }else{
+      section([sway,hem,-stride*.15,.38],[0,waist,0,.21],a.coat)
+      section([sway,hem,-stride*.15,.38],[sway,hem+.045,-stride*.14,.38],brass)
+    }
     section([0,waist,0,.21],[0,shoulder,lean,.316],a.coat)
     section([0,shoulder,lean,.316],[0,shoulder+.07,lean,.12],cream)
     section([0,waist-.07,0,.23],[0,waist+.06,0,.23],hair)
@@ -84,16 +129,52 @@ function figures(s,buffer=new Float32Array(196608)){
     for(const side of [-1,1]){
       const hand=side===1?attack:0
       const wrist=[side*(.39+hand*.28),waist+.02+hand*.47,lean+.07+side*swing*.23+hand*.62,.16]
-      section(wrist,[side*.266,shoulder,lean,.126],a.coat)
-      section(wrist,[wrist[0],wrist[1]-.045,wrist[2],.16],cream)
+      // A bent elbow and a dragged inner seam give the sleeve weight at rest.
+      const rings=[0,.19,.43,.69,.85,.91,.95,1]
+      const sleeve=(f,m)=>{
+        const a=tau*f,fold=sin(5*a+.8*m),elbow=sin(m*PI)
+        const radius=.105+.046*m-.028*elbow+.019*fold*m
+        const drape=(1-cos(a)*side)*.5*m*m
+        return point(side*.247*(1-m)+wrist[0]*m+side*.084*elbow+cos(a)*radius,
+          shoulder+.015+(wrist[1]-shoulder)*m-.186*drape-.062*elbow+.02*m*fold,
+          lean*(1-m)+wrist[2]*m-.102*elbow+sin(a)*radius-.103*drape)
+      }
+      for(let i=1;i<rings.length;i++)
+        ribbon((f,j)=>sleeve(f,rings[i-1+j]),hero?16:8,
+          [0,a.coat,a.coat,a.coat,a.coat,brass,hair,cream][i],0,true)
+      if(hero){
+        // Three overlapping feather-shaped shoulder guards. Gilt outside edge.
+        for(let k=0;k<3;k++)for(const trim of [false,true]){
+          ribbon((f,j)=>{
+            const span=(trim?.76+.24*j:j*1.52-.76)*sin(PI*f)
+            return point(side*(.11+.385*f-.033*k+.025*span),
+              shoulder+.056+.082*sin(PI*f)-.108*f-.06*k+.028*span,
+              lean-.12-.093*f+.13*span-.019*k)
+          },9,trim?brass:[0x198985,0x135363,0x173351][k],trim?.22:0,true)
+        }
+        for(let i=0;i<2;i++)ribbon((f,j)=>point(
+          side*(.096+.339*f+.027*j)*(1-.18*f),shoulder-.085*i-.185*f+.073*sin(PI*f),
+          lean-.248+.082*f-.011*i),9,i?brass:cream)
+      }
       section([wrist[0],wrist[1]-.109,wrist[2]+.04,.063],[wrist[0],wrist[1],wrist[2],.078],skin)
       ribbon((f,j)=>point(side*(.16-.25*f)+j*.042,shoulder-.42*f,lean*(1-f*.85)+.207-.034*f),4,cream)
     }
-    section([0,head-.17,lean+.035,.09],[0,head+.073,lean,.184],skin,0,1)
+    // Separate jaw, cheek, temple and brow volumes. The fringe leaves the eyes free.
+    section([0,head-.17,lean+.06,.059],[0,head-.096,lean+.026,.13],skin,0,1)
+    section([0,head-.096,lean+.026,.13],[0,head-.018,lean+.014,.164],skin,0,.96)
+    section([0,head-.018,lean+.014,.164],[0,head+.073,lean,.184],skin,0,1)
+    section([0,head-.114,lean+.147,.036],[0,head-.103,lean+.152,.027],0x903e39)
     section([0,head+.055,lean,.193],[0,head+.206,lean-.02,.125],hair,0,1)
     section([0,head+.206,lean-.02,.125],[0,head+.215,lean,0],hair)
     for(const side of [-1,1]){
-      section([side*.074,head,lean+.151,.024],[side*.074,head+.022,lean+.158,.032],hair)
+      ribbon((f,j)=>point(side*(.029+.093*f),head-.023+.021*f+j*.018*sin(PI*f),lean+.18-.045*f),5,hair)
+      ribbon((f,j)=>point(side*(.034+.088*f),head+.032+.012*sin(PI*f)+j*.009,lean+.189-.041*f),4,hair)
+      ribbon((f,j)=>point(side*(.025+.139*f+.044*j*(1-f)),head+.182-.22*f,lean+.131+.042*sin(f*PI)-.045*f),7,hair)
+      // Small swept ear pendants and an iris under the upper lid.
+      ribbon((f,j)=>point(side*(.049+.047*f),head-.022+(j-.5)*.041*sin(PI*f),
+        lean+.184-.017*f),6,0x173442)
+      ribbon((f,j)=>point(side*(.18+.025*j+.023*f*sin(4*t+side)),head-.046-.186*f,
+        lean+.056),4,brass,.27)
       section([side*.153,head-.19,lean-.038,.025],[side*.143,head+.1,lean,.057],hair)
     }
     if(runner){
@@ -105,7 +186,16 @@ function figures(s,buffer=new Float32Array(196608)){
       section([0,head+.17,lean-.04,.09],[0,head+.28,lean-.08,.127],hair)
       section([0,head+.28,lean-.08,.127],[0,head+.34,lean-.08,0],hair)
       section([0,head+.194,lean-.06,.105],[0,head+.23,lean-.06,.119],brass)
-      ribbon((f,j)=>point((j-.5)*.14+.14*f*sin(t*3-5*f),head+.23-f*.86,lean-.12-f*(.22+stride*.33)),9,hero?0xd24b32:cream)
+      if(hero){
+        for(let i=-2;i<=2;i++){
+          ribbon((f,j)=>{
+            const fall=f*(1.04-.055*i*i),drift=sin(t*2.6-5*f+i*.23)
+            return point(.038*i+(j-.5)*.096*(1-f*f)+.09*fall*drift+pose.tail*f*f,
+              head+.25-fall+.13*sin(f*PI*2)*stride+.18*pose.trail*f,lean-.14-.42*Math.sqrt(f)-pose.trail*f*.4+.01*i)
+          },12,i%2?0x191628:0x302944,0,true)
+        }
+        ribbon((f,j)=>point(.14*sin(t*3-5*f)*f+.14+j*.055+1.28*pose.tail*f*f,head+.24-f*.96+.17*pose.trail*f,lean-.14-.52*Math.sqrt(f)-pose.trail*f*.44),12,0xe7472d)
+      }else ribbon((f,j)=>point((j-.5)*.14+.14*f*sin(t*3-5*f),head+.23-f*.86,lean-.12-f*(.22+stride*.33)),9,cream)
     }
     if(a.load){
       if(!runner){
@@ -133,10 +223,38 @@ function figures(s,buffer=new Float32Array(196608)){
     arc(a,4*(1-f)+.42,.096,.12,0xff613e)
     for(let j=0;j<6;j++)arc(a,1.42-f,.12,.1,0xff5037,.83,j*tau/6+t,1.9*f+.44)
   }
+  // A folded silk lantern hangs from the shop bracket. Its lower
+  // hoop drops as material arrives and folds back up when spent.
+  function lantern(shop){
+    const lit=shop.stock>0
+    const age=shop.delivery?t-shop.delivery.time:99
+    const kick=Math.exp(-3*age)*sin(9*age)
+    const x=shop.x-.82,z=shop.z+.51
+    const swing=.045*sin(t*2+x)+.27*kick
+    const silk=lit?(shop.input==='root'?0x78ffd6:0xff963d):0x713e39
+    function bands(profile,sides,hang=false){
+      for(let i=1;i<profile.length;i++){
+        const [, ,color,glow]=profile[i]
+        ribbon((f,j)=>{
+          const [h,r]=profile[i-1+j],a=f*tau
+          return [x+r*cos(a)+(hang?.54+(2.74-h)*swing:0),h,z+r*sin(a)]
+        },sides,color,glow,true)
+      }
+    }
+    bands([[0,.15],[.32,.11,brass],[.37,.067,hair],[2.6,.067,0x852e21],[2.68,.1,brass]],6)
+    ribbon((f,j)=>[x-.18+f*.94,2.65+j*.09+.13*f*f,z],5,hair)
+    ribbon((f,j)=>[x+f*.46,2.21+.45*f+j*.065,z],2,brass)
+    const drop=(lit?.72:.23)+kick*.1
+    const foot=2.48-drop
+    bands([[2.75,.018],[2.54,.018,brass],[2.5,.27,hair],[2.46,.2,brass],
+      [2.48-drop*.47,.32,silk,lit?.62:0],[foot,.2,silk,lit?.42:0],
+      [foot-.045,.21,brass],[foot-.075,.024,hair],[foot-.36,.052,0xce3527]],8,true)
+  }
   for(const p of [...s.shops,...s.sources]){
     const color=p.input?0xffc054:p.risk>.5&&p.safeUntil<=t?0xff5237:0x66eac0
     arc(p,1,.085,.056,color)
     if(p.input){
+      lantern(p)
       // The receiving tray and finished goods remain distinct even with both occupied.
       const x=p.x,z=p.z+.72
       for(const [h,r,k,c] of [[.08,.45,.4,hair],[.4,.55,.51,0x914623],[.51,.55,.56,brass]]){
@@ -149,6 +267,14 @@ function figures(s,buffer=new Float32Array(196608)){
       const angle=i*tau/3,spread=p.stock===1?0:.49
       goods(p.item,[p.x+spread*cos(angle),.07,p.z+spread*sin(angle)],p.stock===1?1:.76)
     }
+  }
+  // Curling petals travel with the same wind as the streamers.
+  for(let i=0;i<72;i++){
+    const f=(t*.104+i*.618)%1, a=t*2+i*23
+    const x=(i*7.32+t*.74)%24-12+.42*sin(a),z=12*sin(i*71)+.35*cos(a)
+    const y=5*(1-f)+.14*sin(a)
+    const w=.072*sin(PI*f)
+    triangle([x-w,y,z],[x,y+w*cos(a),z+w*sin(a)],[x+w,y+.025,z-w],i%3?0xff9961:cream,1,.49)
   }
   for(const p of s.effects){
     const f=(t-p.born)/p.duration

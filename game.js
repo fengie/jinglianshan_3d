@@ -94,7 +94,7 @@ function ventSound(rate){
 if(typeof module!=='undefined') module.exports={start,step,exhibits,stringPhrase,ventSound};
 else {
   const s=start(), $=id=>document.getElementById(id), canvas=document.querySelector('canvas');
-  let rake=0;
+  let rake=0,closeStudy=null;
   let render, frame=0, pointer=null;
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   let demonstration=null;
@@ -240,6 +240,7 @@ else {
   const fail=()=>{silence(); $('error').hidden=false; };
   function draw(){
     frame=0;
+    if(closeStudy)return;
     try {
       const w=canvas.clientWidth,h=canvas.clientHeight;
       if(!w||!h) return;
@@ -271,6 +272,22 @@ else {
   $('cross').oninput=()=>update('cross',$('cross').valueAsNumber);
   $('moment').oninput=()=>update('moment',$('moment').valueAsNumber);
   function update(action,value){
+    if(closeStudy){
+      if(action==='resize'||action==='road')return;
+      closeStudy();closeStudy=null;
+      $('roadPanel').hidden=true;
+      document.body.classList.toggle('road',false);
+      $('road').setAttribute('aria-pressed','false');
+      $('road').focus();
+    }
+    if(action==='road'){
+      silence();playing=began=null;demonstration=null;
+      document.body.classList.toggle('road',true);
+      for(const id of ['gate','lake','lotus','browse','road'])$(id).setAttribute('aria-pressed',String(id==='road'));
+      $('roadPanel').hidden=false;
+      closeStudy=studyRoad(canvas,render,()=>muted,()=>s.hour,()=>update('return'));
+      return;
+    }
     if(action==='cross'){
       if(!s.cross||!value)s.orbit=0;
       s.cross=value/100;
@@ -374,7 +391,7 @@ else {
     b.onclick=()=>b.id?update(b.id):update('select',Array.from($('items').children).indexOf(b));
   }
   addEventListener('keydown',e=>{
-    if(e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(closeStudy||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
     const action={e:'change',k:'back',t:'light',Escape:'back'}[e.key.length===1?e.key.toLowerCase():e.key];
     if(action) update(action);
   });

@@ -1,8 +1,6 @@
 # Jinglianshan 3D
 
-## The Root Gatherers · early single-player build
-
-From an empty output directory run `python -B path/to/package.py --game`. Open **RootGatherers.html** on a desktop with WebGL. The existing gallery builds separately with the same command without `--game`. The download below is the gallery.
+From an empty folder run `python -B path/to/package.py`. Open **Jinglianshan3D.html** and select **Character study → Begin study**. Return to gallery closes the study. This is a local gallery build. The release below can be older.
 
 Walk with WASD. Drag to look, scroll to zoom, Shift to step, Space to strike, E to interact, T to talk and share supply news (repeat for the next nearby resident) and Escape to rest or restart. Walk up to a supply, workshop or resident. Follow the straw hat north or head east to the potters. Try leaving everyone alone, carrying a load, or interrupting a surge. Bring insight to a workshop with a finished product. The village starts fresh when you reopen it.
 
