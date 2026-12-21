@@ -184,6 +184,7 @@ const url=pathToFileURL(file).href;
     assert(stops.has(resting));
     await click('scoop');
     const raised=await picture();
+    await caption('Exhibit',3,/scoop to its bin by color/);
     assert.notEqual(raised,resting);
     assert.equal(await picture(),raised);
     await click('scoop');assert.equal(await picture(),resting);

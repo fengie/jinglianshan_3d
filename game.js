@@ -3,7 +3,7 @@ const exhibits = ['Fruit Cart', 'Steam Tower', 'Spice Bins'];
 const captions = [
   ['Three rows of fruit, sorted by color.', 'Four spokes meet at a gold hub.'],
   ['One fire heats four stacked steamers.', 'Each steamer has two wooden handles.'],
-  ['Each tag matches the spice above it.', 'A scoop rests in each mound.']
+  ['Each tag matches the spice above it.', 'Match each scoop to its bin by color.']
 ];
 const hours=[12,17.55,0,6.42];
 const names=['Noon','Dusk','Night','Dawn'];
