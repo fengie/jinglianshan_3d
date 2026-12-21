@@ -86,12 +86,23 @@ const url=pathToFileURL(file).href;
     const facade=await title();
     assert.notEqual(await picture(),initial);
     await click('browse');
+    // Browse schedules the market's initial uploads on the next frame.
+    // Compare rendered previews on both sides of the selection.
+    const cart=await picture();
+    const caption=async (stage,number,clue)=>{
+      const text=await page.locator('#detail').textContent();
+      assert(text.startsWith(stage+' '+number+' of 3'));
+      assert.match(text,clue);
+    };
+    await caption('Preview',1,/leaf/);
     const uploads=()=>page.evaluate(()=>window.meshUploads);
     const baseline=await uploads();
     assert(baseline>0);
     await page.getByRole('button',{name:'Steam Tower'}).click();
-    assert.equal(await uploads(),baseline,'Preview rebuilt the market');
     const before=await picture();
+    assert.notEqual(before,cart);
+    await caption('Preview',2,/four stacked steamers/);
+    assert.equal(await uploads(),baseline,'Preview rebuilt the market');
     await click('turn');assert.notEqual(await picture(),before);
     const day=await picture();
     const phases=new Set([day]);
@@ -130,10 +141,12 @@ const url=pathToFileURL(file).href;
     assert.deepEqual(await sweep(),dusk,'Restoring dusk must recover every angle');
     await click('visit');
     const selected=await picture();
+    await caption('Exhibit',2,/four stacked steamers/);
     assert.equal(await uploads(),baseline,'Visit rebuilt the market');
     const stops=new Set([selected]);
-    for(const name of ['Spice Bins','Fruit Cart']){
+    for(const [name,number,clue] of [['Spice Bins',3,/tag/],['Fruit Cart',1,/leaf/]]){
       await click('next');assert.equal(await title(),name);
+      await caption('Exhibit',number,clue);
       stops.add(await picture());
       assert.equal(await uploads(),baseline,'Changing focus rebuilt the market');
     }
@@ -143,6 +156,7 @@ const url=pathToFileURL(file).href;
     await click('lake');assert.notEqual(await picture(),selected);
     await page.keyboard.press('k');assert.equal(await title(),facade);
     await click('open');await click('visit');assert.equal(await picture(),selected);
+    await caption('Exhibit',2,/four stacked steamers/);
     const [,time,angle]= (await page.locator('#region').textContent()).split('·').map(x=>x.trim());
     const detail=await page.locator('#detail').textContent();
     const observed=[facade,await title(),parseInt(angle),time.toLowerCase(),detail.includes('Exhibit 2 of 3')?'exhibit':'unknown'].join(' / ');
@@ -150,9 +164,11 @@ const url=pathToFileURL(file).href;
     assert.equal(observed,expected);
     await page.setViewportSize({width:360,height:680});
     await click('browse');
-    for(const name of ['Fruit Cart','Spice Bins']){
+    for(const [name,number,clue] of [['Fruit Cart',1,/leaf/],['Spice Bins',3,/tag/],['Steam Tower',2,/four stacked steamers/]]){
       await page.getByRole('button',{name}).click();
       assert.equal(await title(),name);await picture();
+      await caption('Preview',number,clue);
+      assert(await page.locator('#detail').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
     }
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await click('lotus');

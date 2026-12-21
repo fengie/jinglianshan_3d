@@ -1,5 +1,10 @@
 'use strict';
 const exhibits = ['Fruit Cart', 'Steam Tower', 'Spice Bins'];
+const captions = [
+  'Each fruit still has its leaf.',
+  'One fire heats four stacked steamers.',
+  'Each tag matches the spice above it.'
+];
 const hours=[12,17.55,0,6.42];
 const names=['Noon','Dusk','Night','Dawn'];
 const nextHour=hour=>hours[(hours.indexOf(hour)+1)%hours.length];
@@ -255,7 +260,7 @@ else {
     $('next').hidden=s.view!=='exhibit'||s.browsing;
     $('title').textContent=lotus?(cranes?'Reed dance':'Lotus tide'):gate?(s.facade?'Gallery':'Portal'):lake?'Moon Gate Lake':exhibits[s.item];
     $('detail').textContent=lotus?(cranes?'Slide Pose to study a wingbeat. Choose Together to match the landings.':'Drag to orbit. Unfold the flowers to hear their strings.'):gate?'Change the entrance or explore the river market.':lake?'Return to the gate to revisit your selection.':
-      (s.browsing?'River market · Preview ':'River market · Exhibit ')+(s.item+1)+' of 3';
+      (s.browsing?'Preview ':'Exhibit ')+(s.item+1)+' of '+exhibits.length+' · '+captions[s.item];
     $('light').textContent=names[hours.indexOf(nextHour(lotus?flowerHour:s.hour))];
     Array.from($('items').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===s.item)));
     for(const id of ['gate','lake','lotus','browse']) $(id).setAttribute('aria-pressed',String(id==='browse'?s.browsing:id===s.view));
