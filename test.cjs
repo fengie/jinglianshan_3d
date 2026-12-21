@@ -106,9 +106,20 @@ for(const view of ['lotus','lake','gate','exhibit']){
   const stems=solid.some((value,i)=>i%7===6 && value<0);
   assert.equal(stems,view==='lotus');
   const groups=new Map();
+  const rims=new Map();
   for(let i=0;i<solid.length;i+=7){
     const group=solid[i+6];
     if(group<=1)continue;
+    if(group>=5){
+      assert.equal(view,'exhibit');
+      assert(group<7);
+      const x=solid[i]+10,z=solid[i+2]+3.6,y=solid[i+1];
+      if(group<6){assert(y>.6 && Math.abs(x)<=3);continue}
+      const side=Math.sign(x),key=side+':'+Math.sign(z);
+      if(!rims.has(key))rims.set(key,[]);
+      rims.get(key).push([x-side*1.72,y-1.41]);
+      continue;
+    }
     assert([2,3,4].includes(group));
     assert(Math.abs(solid[i]-10-(group-3)*1.83)<.7);
     const heights=groups.get(group)||new Set();
@@ -116,6 +127,22 @@ for(const view of ['lotus','lake','gate','exhibit']){
     groups.set(group,heights);
   }
   assert.equal(groups.size,view==='exhibit'?3:0);
+  assert.equal(rims.size,view==='exhibit'?4:0);
+  if(rims.size){
+    const {distanceAt}=require('./renderer.js');
+    assert.deepEqual([0,1.6,3.73].map(distanceAt),[0,.42,0]);
+    for(let frame=0;frame<=120;frame++){
+      const d=distanceAt(3.73*frame/120),a=d/1.1;
+      for(const points of rims.values()){
+        let low=Infinity;
+        for(const [x,y] of points){
+          assert(1.72+d+Math.abs(x*Math.cos(a)+y*Math.sin(a))<3.27);
+          low=Math.min(low,1.41-x*Math.sin(a)+y*Math.cos(a));
+        }
+        assert(Math.abs(low-.31)<.007,'Faceted rim lost contact with the deck');
+      }
+    }
+  }
   for(const heights of groups.values()){
     // Bowl, rim, measure of spice, handle and lacquered tip.
     for(const y of [400,426,442,500,504])assert(heights.has(y));

@@ -3,7 +3,7 @@ const exhibits = ['Fruit Cart', 'Steam Tower', 'Spice Bins'];
 const captions = [
   ['Three rows of fruit, sorted by color.', 'Four spokes meet at a gold hub.'],
   ['One fire heats four stacked steamers.', 'Each steamer has two wooden handles.'],
-  ['Each tag matches the spice above it.', 'Match each scoop to its bin by color.']
+  ['Each tag matches the spice above it.', 'Each scoop holds a little of the spice below.']
 ];
 const hours=[12,17.55,0,6.42];
 const names=['Noon','Dusk','Night','Dawn'];
@@ -70,8 +70,10 @@ else {
   let render, frame=0, pointer=null;
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   let demonstration=null;
+  const demos=['roll','steam','scoop'];
   function demonstrate(id){
     demonstration=id?{id,start:performance.now()}:null;
+    $('roll').textContent=id==='roll'?'Reset cart':'Roll cart';
     $('steam').textContent=id==='steam'?'Clear steam':'Vent steam';
     $('scoop').textContent=id==='scoop'?'Put back':'Lift scoops';
   }
@@ -197,8 +199,8 @@ else {
       }
       const age=!demonstration?0:reduce.matches?1.6:(performance.now()-demonstration.start)/1000;
       if(age>=3.73)demonstrate(null);
-      render({...s,angle,hour,answer,steam:demonstration?.id==='steam'?age:null,
-        scoop:demonstration?.id==='scoop'?age:0,dance:lotus&&cranes?dance:null,bloom:lotus?bloom:0,wind:lotus?wind:0,zoom:s.zoom*framing});
+      render({...s,angle,hour,answer,...(demonstration?{[demonstration.id]:age}:{}),
+        dance:lotus&&cranes?dance:null,bloom:lotus?bloom:0,wind:lotus?wind:0,zoom:s.zoom*framing});
       if((lotus&&(began!==null||playing!==null))||(demonstration&&!reduce.matches))frame=requestAnimationFrame(draw);
       $('region').textContent=['Kunlun',names[hours.indexOf(hour)],Math.round(angle)+'°'].join('  ·  ');
     }catch{fail()}
@@ -247,8 +249,8 @@ else {
     }
     if(s.view==='lotus'&&action==='light')flowerHour=nextHour(flowerHour);
     else step(s,action,value);
-    const demo=s.view==='exhibit'&&!s.browsing?[null,'steam','scoop'][s.item]:null;
-    for(const id of ['steam','scoop'])$(id).hidden=id!==demo;
+    const demo=s.view==='exhibit'&&!s.browsing?demos[s.item]:null;
+    for(const id of demos)$(id).hidden=id!==demo;
     if(demonstration&&demonstration.id!==demo)demonstrate(null);
     if(demo&&action===demo)demonstrate(demonstration?null:demo);
     const lotus=s.view==='lotus';

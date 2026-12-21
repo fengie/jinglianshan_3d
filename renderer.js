@@ -12,6 +12,7 @@
     uniform float pass;
     uniform vec2 steam;
     uniform float scoop;
+    uniform float travel;
     varying vec4 tint;
     uniform highp float bloom, wind, study;
     varying vec3 world;
@@ -28,7 +29,15 @@
         tint.a=.49*smoothstep(0.,.065,t)*(1.-smoothstep(.29,1.,t));
         tint.r=.31+1.24*sqrt(t);
       }
-      if(pass==1. && pigment.a>=2.){
+      if(pass==1. && pigment.a>=5.){
+        tint.a=fract(pigment.a);
+        if(pigment.a>=6. && travel!=0.){
+          vec2 hub=vec2(-10.+sign(point.x+10.)*1.72,1.41);
+          float a=travel/1.1;
+          world.xy=hub+mat2(cos(a),-sin(a),sin(a),cos(a))*(point.xy-hub);
+        }
+        world.x+=travel;
+      }else if(pass==1. && pigment.a>=2.){
         // Keep the measure level. Lift clear before drawing it towards the visitor.
         float delay=(pigment.a-2.)*.13;
         float t=min(scoop-delay,3.73-scoop-(.26-delay));
@@ -529,26 +538,30 @@
         drum(x,6.91,z,.4,.36,ink)
         return
       }
+      const body=mesh.length
       box(x,1.63,z,5.32,2,2.5,id===0?wood:ink)
       for(const s of sides){
         box(x,1.62,z+s*1.26,4.98,1.48,.05,id===0?cedar:jade)
         for(let j=-5;j<=5;j++) box(x+j*.44,1.62,z+s*1.31,.07,1.48,.06,wood)
-        for(const t of sides)box(x+t*2.48,1.38,z+s*1.16,.31,2.18,.3,wood)
+        for(const t of sides)box(x+t*2.48,id===0?1.55:1.38,z+s*1.16,.31,id===0?1.84:2.18,.3,wood)
       }
       box(x,2.7,z,6,.24,3,cedar)
       box(x,2.56,z,5.76,.095,2.86,gold)
       if(id===0){
+        for(const s of sides)box(x+1.72*s,1.41,z,.2,.2,3,wood)
+        const wheels=mesh.length
         for(const s of sides)for(const t of sides){
           const a=x+1.72*s,b=z+t*1.5
-          for(const h of [-.1,.1])ring(a,1.42,b+h,1.1,.24,ink,0,28)
+          for(const h of [-.1,.1])ring(a,1.41,b+h,1.1,.24,ink,0,28)
           for(let i=0;i<28;i++){
-            const edge=(k,d)=>[a+1.1*cos(k*tau/28),1.42+1.1*sin(k*tau/28),b+d]
+            const edge=(k,d)=>[a+1.1*cos(k*tau/28),1.41+1.1*sin(k*tau/28),b+d]
             face(edge(i,-.1),edge(i,.1),edge(i+1,.1),edge(i+1,-.1),ink)
           }
-          box(a,1.42,b,.12,1.86,.15,wood)
-          box(a,1.42,b,1.86,.12,.15,wood)
-          ring(a,1.42,b+t*.12,.32,.32,gold,.24)
+          box(a,1.41,b,.12,1.86,.15,wood)
+          box(a,1.41,b,1.86,.12,.15,wood)
+          ring(a,1.41,b+t*.12,.32,.32,gold,.24)
         }
+        const fruit=mesh.length
         for(let i=-1;i<=1;i++)for(let j=-2;j<=2;j++){
           const c=[0xf05c45,0xff9a22,0x9bb932][i+1],a=x+j,b=z+i*.94
           drum(a,2.82,b,.24,.39,c,.45)
@@ -556,6 +569,7 @@
           drum(a,3.58,b,.035,.18,wood)
           drum(a+.13,3.68,b,.18,.09,jade,0,0,6,.6,.17)
         }
+        for(let j=body+6;j<mesh.length;j+=7)mesh[j]+=j>=wheels&&j<fruit?6:5
       }else{
         for(let i=-1;i<=1;i++){
           const a=x+i*1.83,c=[0xe64b29,0xf8ad19,0x91ac37][i+1]
@@ -603,7 +617,11 @@
       strip(2,1,(u,v)=>[0,u*2-1,(v*2-1)*.5*(1-Math.abs(u*2-1)),(i*73%131)/131,i%2,3,i/130])
     return new Float32Array(data)
   }
-  if(typeof module!=='undefined'){module.exports={model};return}
+  function distanceAt(t){
+    const u=Math.min(1,t,3.73-t)
+    return .42*u*u*(3-2*u)
+  }
+  if(typeof module!=='undefined'){module.exports={model,distanceAt};return}
   window.makeScene=function(canvas){
     const gl=canvas.getContext('webgl',{alpha:false,antialias:true,preserveDrawingBuffer:true})
     if(!gl) throw Error('WebGL unavailable')
@@ -646,10 +664,11 @@
     const b=uniform('bloom'),w=uniform('wind'),study=uniform('study')
     const beat=uniform('beat')
     const vapor=uniform('steam')
-    const lift=uniform('scoop')
+    const lift=uniform('scoop'),travel=uniform('travel')
     const contacts=uniform('contacts')
     let previous,mesh,lastPose,lastAnswer
-    return function render({view,facade,item,angle,hour,zoom,bloom=0,wind=0,dance=null,answer=reedScore.answer,steam=null,scoop=0}){
+    return function render({view,facade,item,angle,hour,zoom,bloom=0,wind=0,dance=null,answer=reedScore.answer,steam=null,scoop=0,roll=0}){
+      gl.uniform1f(travel,distanceAt(roll))
       gl.uniform1f(lift,scoop)
       const lotus=view==='lotus'
       if(lotus&&!buffers[3]){
