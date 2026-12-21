@@ -467,7 +467,39 @@
       drum(x,0,z,w,h,0x387083,w*.29,0,7,.84,w*.36)
       drum(x+w*.36,h,z,w*.29,w*.25,0x568393,0,0,7,.84,w*.12)
     }
-    if(view==='lake'||view==='lotus'){
+    if(view==='crossing'){
+      // The open road is kept clear at shoulder height for the tracking camera.
+      box(0,-.65,0,180,.8,180,0x316974)
+      box(0,-.56,0,21,1,27,0x607e70)
+      for(let i=-4;i<=4;i++)for(let j=-5;j<=5;j++)
+        box(i*2.3,-.078,j*2.42,2.28,.15,2.4,(i+j)%3?0x879b96:0x8fa49c)
+      for(const sign of sides){
+        for(let j=-4;j<=4;j++){
+          const z=j*3
+          box(sign*10.46,.24,z,.24,.5,2.97,ink)
+          if(j%2===0)lamp(sign*10.46,.99,z,.47)
+          // Walk bounds ±10 by ±13 plus the full ten-unit orbit and canopy.
+          pine(sign*(26+random()*8),-.5,z*1.65,.88+random())
+        }
+        for(const z of [-19,19])hall(sign*27,0,z,6,2)
+        hall(sign*31,0,-26,11,3)
+      }
+      hall(-3,0,31,8,2)
+      hall(0,0,-36,13,3)
+      for(const side of sides){
+        for(let i=0;i<12;i++){
+          const x=side*(4+random()*18)
+          pine(x,0,-25-random()*5,.68+random()*.6)
+        }
+        for(let i=0;i<9;i++)box(side*4,-.26,side*(14+i*1.75),4,.46,1.72,stone)
+      }
+      for(const [x,z] of [[4,-11],[-5,10]]){
+        drum(x,0,z,2.35,.025,ink,2.35,0,32)
+        drum(x,.025,z,2.24,.01,gold,2.24,.5,32)
+        drum(x,.035,z,2.19,.01,jade,2.19,0,32)
+        for(let i=0;i<8;i++)votive(x+1.8*sin(i*PI/4),z+1.8*cos(i*PI/4),.22,i)
+      }
+    }else if(view==='lake'||view==='lotus'){
       if(view==='lotus'){
         for(let i=0;i<22;i++){
           const x=i*3-41,z=-29+9*sin(i*.26),y=1.4+1.24*sin(i*.49)
@@ -716,7 +748,7 @@
     }
     upload(2,new Float32Array([-1,-1,0,0,0,0,0, 3,-1,0,0,0,0,0, -1,3,0,0,0,0,0]))
     let previous,mesh,lastPose,lastAnswer
-    function render({view,rake=0,facade,item,angle,hour,zoom,cross=0,bloom=0,wind=0,dance=null,answer=reedScore.answer,steam=null,scoop=0,roll=0}){
+    function render({view,rake=0,facade,item,angle,hour,zoom,cross=0,bloom=0,wind=0,dance=null,answer=reedScore.answer,steam=null,scoop=0,roll=0,actors=null}){
       const {program,point,pigment,eye,right,up,forward,lens,pass,night,twilight,b,w,study,lakeFocus,beat,vapor,lift,travel,contacts,displayLight,sideLight}=
         view==='lake'?(distant??=pipeline('#define DISTANT\n')):shared
       gl.useProgram(program)
@@ -756,8 +788,8 @@
       }
       const aspect=canvas.width/canvas.height
       const market=view==='exhibit'
-      const [x,z]=market?stalls[item]:[0,lotus?24:0]
-      const [focus,distance,pitch]=lotus?[2.52,12.7,.092]:view==='gate'?[5.7,23,.103]:view==='lake'?[11.8,55,.12]:[3.14,8,.33]
+      const [x,z]=actors?[actors.x,actors.z]:market?stalls[item]:[0,lotus?24:0]
+      const [focus,distance,pitch]=actors?[1.25,actors.distance,actors.pitch]:lotus?[2.52,12.7,.092]:view==='gate'?[5.7,23,.103]:view==='lake'?[11.8,55,.12]:[3.14,8,.33]
       const a=angle*PI/180, c=cos(a), s=sin(a)
       const tilt=pitch-.29*cross, u=sin(tilt), v=cos(tilt)
       const f=(lotus?1.78:market?1.2:2.25)*Math.min(1,aspect/1.42)*zoom
@@ -783,6 +815,13 @@
       if(lotus||view==='lake')draw(0,-1)
       if(lotus)draw(birds?4:3,birds?-4:-3)
       draw(0,1)
+      if(actors){
+        buffers[6]??=gl.createBuffer()
+        gl.bindBuffer(gl.ARRAY_BUFFER,buffers[6])
+        gl.bufferData(gl.ARRAY_BUFFER,actors.data,gl.DYNAMIC_DRAW)
+        counts[6]=actors.data.length/7
+        draw(6,1)
+      }
       if(lotus)draw(birds?4:3,birds?4:3)
       gl.enable(gl.BLEND)
       gl.blendFunc(gl.SRC_ALPHA,gl.ONE)

@@ -1,5 +1,15 @@
 # Jinglianshan 3D
 
+## The Root Gatherers · early single-player build
+
+From an empty output directory run `python -B path/to/package.py --game`. Open **RootGatherers.html** on a desktop with WebGL. The existing gallery builds separately with the same command without `--game`. The download below is the gallery.
+
+Walk with WASD. Drag to look, scroll to zoom, Shift to step, Space to strike, E to interact, T to talk and share supply news (repeat for the next nearby resident) and Escape to rest or restart. Walk up to a supply, workshop or resident. Follow the straw hat north or head east to the potters. Try leaving everyone alone, carrying a load, or interrupting a surge. Bring insight to a workshop with a finished product. The village starts fresh when you reopen it.
+
+This is an original small district. Materials, local knowledge, cooperation and shortages influence residents. Danger currently comes from the spring. Time, supplies and memories last one session. There is no open-world campaign or save yet. Local procedural meshes and synthesized tones require no downloads.
+
+## Development gallery
+
 [Download the standalone gallery](https://github.com/fengie/jinglianshan_3d/releases/latest/download/Jinglianshan3D.html) and open it in a desktop browser with WebGL. No installer, accounts, remote assets or network connection are needed to play.
 
 Change the entrance with E. Browse the river market, select a piece and rotate it. Press T once for dusk, then visit for a closer view. Travel to the lake and press K to return to the gate. Browse again to recover your selection, angle and light. Drag to look around. Reload restores the original entrance if graphics fail.
