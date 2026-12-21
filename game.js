@@ -71,8 +71,15 @@ else {
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   let demonstration=null;
   const demos=['roll','steam','scoop'];
+  function showMoment(tick){
+    $('moment').value=tick;
+    $('stamp').textContent=(tick/100).toFixed(2)+' s';
+    $('moment').setAttribute('aria-valuetext',$('stamp').textContent);
+  }
+  showMoment(0);
   function demonstrate(id,held){
     demonstration=id?{id,start:performance.now(),held}:null;
+    showMoment(Math.round((held??0)*100));
     $('roll').textContent=id==='roll'?'Reset cart':'Roll cart';
     $('steam').textContent=id==='steam'?'Clear steam':'Vent steam';
     $('scoop').textContent=id==='scoop'?'Put back':'Lift scoops';
@@ -199,12 +206,7 @@ else {
       }
       const age=!demonstration?0:demonstration.held??(reduce.matches?1.6:(performance.now()-demonstration.start)/1000);
       if(age>=3.73&&demonstration.held===undefined)demonstrate(null);
-      if(!$('inspect').hidden){
-        const tick=demonstration?Math.round(age*100):0;
-        $('moment').value=tick;
-        $('stamp').textContent=(tick/100).toFixed(2)+' s';
-        $('moment').setAttribute('aria-valuetext',$('stamp').textContent);
-      }
+      if(demonstration&&demonstration.held===undefined)showMoment(Math.round(age*100));
       render({...s,angle,hour,answer,...(demonstration?{[demonstration.id]:age}:{}),
         dance:lotus&&cranes?dance:null,bloom:lotus?bloom:0,wind:lotus?wind:0,zoom:s.zoom*framing});
       if((lotus&&(began!==null||playing!==null))||(demonstration&&demonstration.held===undefined&&!reduce.matches))frame=requestAnimationFrame(draw);
