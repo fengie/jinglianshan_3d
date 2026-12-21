@@ -4,6 +4,8 @@
 
 Change the entrance with E. Browse the river market, select a piece and rotate it. Press T once for dusk, then visit for a closer view. Travel to the lake and press K to return to the gate. Browse again to recover your selection, angle and light. Drag to look around. Reload restores the original entrance if graphics fail.
 
+In a visited exhibit, drag Hold frame to study the wheel spokes, a curl of steam or the rising scoops. Use the arrow keys to step by 0.01 seconds. Rotate or change the light while the pose stays fixed. Home on the slider restores the starting pose. Switching exhibits clears the hold.
+
 The light button names the next setting. The scene label shows the current one. T cycles through dusk, night, dawn and noon. The gallery-v2 comparison uses dusk. The older gallery-v1 download used night.
 
 This is a small second interpretation of the Kunlun gallery. It tests whether the same choices survive different engines. It deliberately omits free movement, multiplayer, persistence and the rest of the catalogue. The scenery is original procedural geometry. The display redraws on input and resize, with a 1.6 million pixel ceiling.

@@ -71,8 +71,8 @@ else {
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   let demonstration=null;
   const demos=['roll','steam','scoop'];
-  function demonstrate(id){
-    demonstration=id?{id,start:performance.now()}:null;
+  function demonstrate(id,held){
+    demonstration=id?{id,start:performance.now(),held}:null;
     $('roll').textContent=id==='roll'?'Reset cart':'Roll cart';
     $('steam').textContent=id==='steam'?'Clear steam':'Vent steam';
     $('scoop').textContent=id==='scoop'?'Put back':'Lift scoops';
@@ -197,15 +197,22 @@ else {
         wind=bloom*3.5;
         if(t===1)began=null;
       }
-      const age=!demonstration?0:reduce.matches?1.6:(performance.now()-demonstration.start)/1000;
-      if(age>=3.73)demonstrate(null);
+      const age=!demonstration?0:demonstration.held??(reduce.matches?1.6:(performance.now()-demonstration.start)/1000);
+      if(age>=3.73&&demonstration.held===undefined)demonstrate(null);
+      if(!$('inspect').hidden){
+        const tick=demonstration?Math.round(age*100):0;
+        $('moment').value=tick;
+        $('stamp').textContent=(tick/100).toFixed(2)+' s';
+        $('moment').setAttribute('aria-valuetext',$('stamp').textContent);
+      }
       render({...s,angle,hour,answer,...(demonstration?{[demonstration.id]:age}:{}),
         dance:lotus&&cranes?dance:null,bloom:lotus?bloom:0,wind:lotus?wind:0,zoom:s.zoom*framing});
-      if((lotus&&(began!==null||playing!==null))||(demonstration&&!reduce.matches))frame=requestAnimationFrame(draw);
+      if((lotus&&(began!==null||playing!==null))||(demonstration&&demonstration.held===undefined&&!reduce.matches))frame=requestAnimationFrame(draw);
       $('region').textContent=['Kunlun',names[hours.indexOf(hour)],Math.round(angle)+'°'].join('  ·  ');
     }catch{fail()}
   }
   $('cross').oninput=()=>update('cross',$('cross').valueAsNumber);
+  $('moment').oninput=()=>update('moment',$('moment').valueAsNumber);
   function update(action,value){
     if(action==='cross'){
       if(!s.cross||!value)s.orbit=0;
@@ -262,6 +269,7 @@ else {
     for(const id of demos)$(id).hidden=id!==demo;
     if(demonstration&&demonstration.id!==demo)demonstrate(null);
     if(demo&&action===demo)demonstrate(demonstration?null:demo);
+    if(demo&&action==='moment')demonstrate(value?demo:null,value/100);
     const lotus=s.view==='lotus';
     if(!lotus&&began!==null){began=null;bloom=Number(opened);wind=bloom*3.5}
     if(!lotus){
@@ -281,7 +289,7 @@ else {
     $('tide').hidden=!lotus;
     $('entrance').hidden=!gate;$('back').hidden=gate;
     $('items').hidden=$('visit').hidden=!s.browsing;
-    $('demo').hidden=$('next').hidden=s.view!=='exhibit'||s.browsing;
+    $('inspect').hidden=$('demo').hidden=$('next').hidden=!demo;
     $('title').textContent=lotus?(cranes?'Reed dance':'Lotus tide'):gate?(s.facade?'Gallery':'Portal'):lake?'Moon Gate Lake':exhibits[s.item];
     $('detail').textContent=lotus?(cranes?'Together matches the landings. Turn Melody off to hear just wings and water.':'Drag to orbit. Unfold the flowers to hear their strings.'):gate?'Visit the river market or find the cranes in Lotus tide.':lake?'Return to the gate to revisit your selection.':
       (s.browsing?'Preview ':'Exhibit ')+(s.item+1)+' of '+exhibits.length+' · '+

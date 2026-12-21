@@ -97,6 +97,8 @@ async function compareMix(browser){
       return hash(shot);
     };
     const initial=await picture();
+    const moment=page.getByRole('slider',{name:'Hold frame'});
+    assert.equal(await moment.count(),0);
     await page.emulateMedia({reducedMotion:'reduce'});
     const walk=page.getByRole('slider',{name:'Walk through'});
     const gateUploads=await page.evaluate(()=>window.meshUploads);
@@ -272,6 +274,12 @@ async function compareMix(browser){
     await caption('Exhibit',3,/scoop holds/);
     assert.notEqual(raised,resting);
     assert.equal(await picture(),raised);
+    await moment.fill('40');
+    const lifting=await picture();
+    assert.notEqual(lifting,resting);
+    assert.notEqual(lifting,raised);
+    await moment.fill('160');
+    assert.equal(await picture(),raised);
     await click('scoop');assert.equal(await picture(),resting);
     await click('scoop');assert.equal(await picture(),raised);
     assert.equal(await uploads(),baseline+1,'Lifting the scoops rebuilt the market');
@@ -282,6 +290,16 @@ async function compareMix(browser){
     const rolled=await picture();
     assert.notEqual(rolled,parked);
     assert.equal(await picture(),rolled);
+    await moment.fill('50');
+    const halfway=await picture();
+    assert.notEqual(halfway,rolled);
+    assert.notEqual(halfway,parked);
+    await moment.press('End');
+    assert.equal(await moment.inputValue(),'373');
+    await moment.press('Home');
+    assert.equal(await picture(),parked);
+    await moment.fill('50');
+    assert.equal(await picture(),halfway);
     await click('roll');assert.equal(await picture(),parked);
     await click('roll');await click('next');assert.equal(await picture(),selected);
     assert(await page.locator('#scoop').isHidden());
@@ -334,6 +352,18 @@ async function compareMix(browser){
     await page.evaluate(()=>{delete performance.now});
     assert.equal(await capture(),cold);
     assert(changed>=1500,'Faint opening steam at 500 ms: '+changed);
+    await moment.fill('49');
+    await moment.press('ArrowRight');
+    assert.equal(await capture(),hot,'Held steam must reproduce live playback at 500 ms');
+    await click('turn');
+    assert.notEqual(await capture(),hot);
+    assert.equal(await moment.getAttribute('aria-valuetext'),'0.50 s');
+    for(let i=0;i<7;i++)await click('turn');
+    assert.equal(await capture(),hot);
+    await click('next');
+    assert.equal(await moment.inputValue(),'0');
+    await click('next');await click('next');
+    assert.equal(await capture(),cold);
     // Compare the same central patch of each exhibit by day and night.
     // Whole-frame averages let bright windows hide an unreadable foreground.
     const foreground=async()=>page.evaluate(async data=>{
