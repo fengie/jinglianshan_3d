@@ -9,6 +9,7 @@ function start() {
 function step(s, action, value) {
   switch(action) {
     case 'gate': case 'back': s.view='gate'; s.browsing=false; break;
+    case 'lotus': s.view='lotus';s.browsing=false;break;
     case 'lake': s.view='lake'; s.browsing=false; break;
     case 'open': case 'browse': s.view='exhibit'; s.browsing=true; break;
     case 'visit': if(s.browsing) s.browsing=false; break;
@@ -25,16 +26,75 @@ function step(s, action, value) {
     }
     default: return;
   }
-  if(['gate','back','lake','open','browse','visit'].includes(action)) {
+  if(['gate','back','lake','lotus','open','browse','visit'].includes(action)) {
     s.orbit=0;
     s.zoom=1;
   }
 }
-if(typeof module!=='undefined') module.exports={start,step,exhibits};
+// Noise excites a short damped delay loop. A quiet second string answers the first.
+function stringPhrase(rate,reverse=false){
+  const samples=new Float32Array(Math.ceil(rate*6.4));
+  let seed=741;
+  function string(when,hz,gain,damping){
+    const n=Math.round(rate/hz-.5), line=new Float32Array(n);
+    for(let i=0;i<n;i++){
+      seed=seed*16807%2147483647;
+      line[i]=(seed/2147483647-.5)*Math.sin(i*Math.PI/n);
+    }
+    let body=0;
+    for(let i=0,k=Math.round(when*rate);k<samples.length;k++,i++){
+      const j=i%n, x=line[j], t=i/rate;
+      line[j]=damping*(x+line[(j+1)%n])*.5;
+      body+=.29*(x-body);
+      samples[k]+=gain*Math.min(1,t*220)*Math.exp(-1.7*t)*
+        (body+.15*Math.sin(2*Math.PI*hz*t+.5*Math.exp(-30*t)));
+    }
+  }
+  const phrase=reverse?[9,7,4,2,0,-12]:[-12,0,7,9,14,16];
+  [0,.45,.62,1.33,1.59,2.28].forEach((time,i)=>{
+    const hz=196*2**(phrase[i]/12);
+    string(time,hz,.52,.996);
+    string(time+.066,hz*1.004,.21,.992);
+    string(time+.31,hz*.5,.12,.987);
+  });
+  return samples;
+}
+if(typeof module!=='undefined') module.exports={start,step,exhibits,stringPhrase};
 else {
   const s=start(), $=id=>document.getElementById(id), canvas=document.querySelector('canvas');
   let render, frame=0, pointer=null;
-  const fail=()=>{ $('error').hidden=false; };
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  let context,voice,muted=false,opened=false,flowerHour=0;
+  let bloom=0,wind=0,origin=0,began=null;
+  function silence(){
+    if(voice){voice.stop();voice.disconnect();voice=null}
+  }
+  async function play(){
+    silence();
+    if(muted)return;
+    try{
+      context??=new AudioContext();
+      if(context.state!=='running')await context.resume();
+      if(muted||s.view!=='lotus'||voice||document.hidden)return;
+      const audio=stringPhrase(context.sampleRate,!opened);
+      const buf=context.createBuffer(1,audio.length,context.sampleRate);
+      buf.copyToChannel(audio,0);
+      voice=context.createBufferSource();
+      voice.buffer=buf;
+      voice.connect(context.destination);
+      voice.start();
+    }catch{ $('mute').textContent='Audio unavailable'; }
+  }
+  function unfurl(){
+    opened=!opened;
+    origin=bloom;
+    began=performance.now();
+    $('awaken').textContent=opened?'Fold':'Unfold';
+    play();
+    if(!frame)frame=requestAnimationFrame(draw);
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)silence()});
+  const fail=()=>{silence(); $('error').hidden=false; };
   function draw(){
     frame=0;
     try {
@@ -46,24 +106,46 @@ else {
       }
       const angle=s.view==='exhibit'?s.angle:s.orbit;
       const framing=s.browsing ? .72 : s.view==='exhibit' ? 1.17 : 1;
-      render({...s,angle,zoom:s.zoom*framing});
-      $('region').textContent=['Kunlun',names[hours.indexOf(s.hour)],Math.round(angle)+'°'].join('  ·  ');
+      const lotus=s.view==='lotus', hour=lotus?flowerHour:s.hour;
+      if(lotus&&began!==null){
+        const t=reduce.matches?1:Math.min(1,Math.max(0,(performance.now()-began)/3800));
+        bloom=origin+(Number(opened)-origin)*t;
+        wind=bloom*3.5;
+        if(t===1)began=null;
+      }
+      render({...s,angle,hour,bloom:lotus?bloom:0,wind:lotus?wind:0,zoom:s.zoom*framing});
+      if(lotus&&began!==null)frame=requestAnimationFrame(draw);
+      $('region').textContent=['Kunlun',names[hours.indexOf(hour)],Math.round(angle)+'°'].join('  ·  ');
     }catch{fail()}
   }
   function update(action,value){
-    step(s,action,value);
+    if(s.view==='lotus'&&action==='awaken'){unfurl();return}
+    if(s.view==='lotus'&&action==='mute'){
+      muted=!muted;
+      $('mute').textContent=muted?'Unmute':'Mute';
+      $('mute').setAttribute('aria-pressed',String(muted));
+      if(muted)silence();
+      return;
+    }
+    if(s.view==='lotus'&&action==='light')flowerHour=nextHour(flowerHour);
+    else step(s,action,value);
+    const lotus=s.view==='lotus';
+    if(!lotus&&began!==null){began=null;bloom=Number(opened);wind=bloom*3.5}
+    if(!lotus)silence();
     if(!frame) frame=requestAnimationFrame(draw);
     if(action==='drag')return;
     const gate=s.view==='gate',lake=s.view==='lake';
+    document.body.classList.toggle('study',lotus);
+    $('tide').hidden=!lotus;
     $('entrance').hidden=!gate;$('back').hidden=gate;
     $('items').hidden=$('visit').hidden=!s.browsing;
     $('next').hidden=s.view!=='exhibit'||s.browsing;
-    $('title').textContent=gate?(s.facade?'Gallery':'Portal'):lake?'Moon Gate Lake':exhibits[s.item];
-    $('detail').textContent=gate?'Change the entrance or explore the river market.':lake?'Return to the gate to revisit your selection.':
+    $('title').textContent=lotus?'Lotus tide':gate?(s.facade?'Gallery':'Portal'):lake?'Moon Gate Lake':exhibits[s.item];
+    $('detail').textContent=lotus?'Drag to orbit. Unfold the flowers to hear their strings.':gate?'Change the entrance or explore the river market.':lake?'Return to the gate to revisit your selection.':
       (s.browsing?'River market · Preview ':'River market · Exhibit ')+(s.item+1)+' of 3';
-    $('light').textContent=names[hours.indexOf(nextHour(s.hour))];
+    $('light').textContent=names[hours.indexOf(nextHour(lotus?flowerHour:s.hour))];
     Array.from($('items').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===s.item)));
-    for(const id of ['gate','lake','browse']) $(id).setAttribute('aria-pressed',String(id==='browse'?s.browsing:id===s.view));
+    for(const id of ['gate','lake','lotus','browse']) $(id).setAttribute('aria-pressed',String(id==='browse'?s.browsing:id===s.view));
     if(action==='open'||action==='browse') $('items').children[s.item].focus();
     if(action==='visit') $('next').focus();
     if(action==='back') $('open').focus();
@@ -87,6 +169,6 @@ else {
   try{
     render=window.makeScene(canvas);
     new ResizeObserver(()=>update('resize')).observe(canvas);
-    update('start');
+    update(location.hash==='#lotus'?'lotus':'start');
   }catch{fail()}
 }

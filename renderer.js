@@ -11,21 +11,72 @@
     uniform vec2 lens;
     uniform float pass;
     varying vec4 tint;
+    uniform highp float bloom, wind, study;
     varying vec3 world;
     void main(){
       world=point;
       tint=pigment;
+      if(abs(pass)==3.){
+        float a=point.x, t=point.y, w=point.z, row=pigment.x, second=pigment.y;
+        float open=smoothstep(0.,1.,bloom*1.65-.38*second-.22*row);
+        float scale=mix(1.,.61,second);
+        vec3 base=mix(vec3(1.6,.09,25.),vec3(-3.3,.08,23.),second);
+        vec3 dir=vec3(cos(a),0.,sin(a)), across=vec3(-dir.z,0.,dir.x);
+        float f=sin(3.14159*t), k=pigment.z;
+        if(k==0.){
+          // A curled blade rotates out from its own hinge. The shallow central keel catches light.
+          float rise=mix(1.32-.19*f, .03+.83*row,open)+.12*pigment.w;
+          float width=(.72-.19*row)*pow(max(f,.0),.68)*(.84+.23*t);
+          float length=(3.25-1.15*row)*t;
+          float fold=(.32*w*w-.42+.12*abs(w))*f+.34*pow(t,5.);
+          float radial=.16+length*cos(rise)-fold*sin(rise);
+          float y=max(.07,.18+.25*row+length*sin(rise)+fold*cos(rise));
+          world=base+scale*(dir*radial+across*width*w+vec3(0.,y,0.));
+          vec3 tip=mix(vec3(1.,.56,.51),vec3(.53,.93,1.),second);
+          vec3 root=mix(vec3(.59,.11,.23),vec3(.07,.35,.46),second);
+          vec3 c=mix(root,vec3(1.,.945,.84),smoothstep(.04,.73,t));
+          c=mix(c,tip,smoothstep(.68,1.,t)*.94);
+          c*=.65+.17*w+.14*sin(a+.6)+.135*row+.09*open;
+          c+=.06*cos(w*17.)*f+vec3(.28,.18,.08)*smoothstep(.8,1.,abs(w));
+          tint=vec4(c,1.);
+        }else if(k==1.){
+          // Notched floating leaves.
+          float r=t*(.9+.13*sin(a*3.+pigment.w)+.04*sin(11.*a));
+          world=vec3((6.+2.*sin(row*49.))*cos(pigment.w),.09+.05*row,24.+(4.3+sin(row*51.))*sin(pigment.w))
+               +r*vec3(1.65*dir.x,.1+.11*sin(3.*a),1.29*dir.z);
+          tint=vec4(vec3(.024,.17,.17)*(.55+r)+.04*pow(max(0.,cos(14.*a)),5.),1.);
+        }else if(k==2.){
+          float r=.27+.28*t;
+          world=base+scale*(dir*r+across*w*(.014+.036*step(.87,t))+
+            vec3(0.,.22+t*(.69+.23*pigment.w),0.));
+          tint=vec4(1.,.54+.35*t,.15+.16*t,1.);
+        }else{
+          float phase=pigment.w*6.28, flow=wind+phase;
+          float dist=1.9+row*4.5+1.3*sin(flow);
+          float theta=phase*5.+wind*(.7+row*.4);
+          float lift=sin(3.14159*bloom);
+          world=base+vec3(dist*cos(theta),.3+row*3.8+sin(flow)*.42+lift*(1.+second),dist*sin(theta));
+          world+=.084*vec3(w*cos(flow),t+w*sin(flow),w*sin(flow*2.));
+          tint=vec4(mix(vec3(1.,.68,.28),vec3(1.,.83,.72),row),1.);
+        }
+      }
+
       if(pass==0.){
         gl_Position=vec4(point.xy,0.99999,1.);
       }else{
-        vec3 d=vec3(point.x,point.y*sign(pass),point.z)-eye;
+        vec3 d=vec3(world.x,world.y*sign(pass),world.z)-eye;
         float z=dot(d,forward);
+        if(study>0. && pass<0.){
+          vec2 p=eye.xz-d.xz*eye.y/d.y;
+          d.x+=.055*sin(p.y*14.+sin(3.*p.x)+wind)+.03*sin(32.*p.y+wind*4.);
+        }
         gl_Position=vec4(vec2(dot(d,right),dot(d,up))*lens,z*1.001-.4002,z);
         gl_PointSize=clamp(5.*lens.y*360./max(1.,z)*pigment.a,2.,180.);
       }
     }`
   const fragment = `
     precision highp float;
+    uniform highp float bloom, wind, study;
     varying vec3 world;
     varying vec4 tint;
     uniform vec3 eye, right, up, forward;
@@ -33,6 +84,42 @@
     uniform float pass, night;
     uniform vec2 twilight;
     float hash(vec2 p){return fract(sin(dot(p,vec2(43.941,17.31)))*1328.51);}
+    float noise(vec2 uv){
+      vec2 p=floor(uv),u=fract(uv);u=u*u*(3.-2.*u);
+      return mix(mix(hash(p),hash(p+vec2(1,0)),u.x),mix(hash(p+vec2(0,1)),hash(p+1.),u.x),u.y);
+    }
+    float wake(vec2 p,float phase){
+      float r=length(p);
+      float b=r-10.*phase;
+      return exp(-.84*abs(b))*sin(10.*b)*sin(phase*3.14159);
+    }
+    vec3 lakeStudy(vec3 ray){
+      float day=1.-night;
+      vec3 sky=mix(vec3(.012,.042,.121),vec3(.1,.49,.62),day);
+      vec3 air=mix(vec3(.29,.52,.6),vec3(.98,.78,.56),day);
+      sky=mix(sky,vec3(.24,.14,.32),twilight.x);
+      float h=abs(ray.y);
+      vec2 uv=vec2(atan(ray.x,-ray.z),h);
+      float cloud=noise(uv*vec2(5.,26.))+.4*noise(uv*vec2(16.,85.));
+      vec3 c=mix(air,sky,smoothstep(0.,.56,h+.09*cloud));
+      float disk=length(vec3(ray.x,h,ray.z)-normalize(vec3(-.39,.243,-1.)));
+      c+=vec3(1.,.77,.42)*(.54*exp(-7.*disk)+.2*exp(-21.*disk));
+      c=mix(c,vec3(1.,.935,.74)-.07*cloud,1.-smoothstep(.097,.099,disk));
+      vec2 stars=uv*140.;
+      c+=night*step(.981,hash(floor(stars)))*(1.-smoothstep(.01,.17,length(fract(stars)-.5)));
+      for(int i=0;i<3;i++){
+        float n=float(i);
+        float x=uv.x*(5.+2.*n)+n*12.;
+        float ridge=.11+.42*pow(noise(vec2(x*.72,3.)),2.)+.07*noise(vec2(3.*x,1.))+.025*noise(vec2(x*17.,1.));
+        ridge*=.31+.64*smoothstep(.26,.76,abs(uv.x));
+        ridge*=1.-n*.16;
+        vec3 stone=mix(sky*.41,air,.53-n*.22);
+        stone+=.045*noise(vec2(x*39.,h*7.));
+        c=mix(c,stone,1.-smoothstep(ridge-.003,ridge,h));
+        c=mix(c,air,.52*exp(-24.*abs(h-.035-.033*cloud)));
+      }
+      return c;
+    }
     void main(){
       vec3 mist=mix(vec3(1.,.882,.734),vec3(.195,.286,.436),night);
       vec3 lake=mix(vec3(.08,.406,.47),vec3(.024,.078,.148),night);
@@ -70,6 +157,36 @@
           float streak=hash(floor(surface.xz*vec2(.6,19.)));
           col=mix(col,lake,.48+.16*wave+.14*streak)+.18*step(.94,streak);
         }
+      }
+      if(study>0.){
+        vec3 ray=normalize(world-eye);
+        if(pass==0.) ray=normalize(forward+right*world.x/lens.x+up*world.y/lens.y);
+        if(pass<0.) ray=normalize(vec3(world.x,-world.y,world.z)-eye);
+        if(pass==0.) col=lakeStudy(ray);
+        else if(abs(pass)==3.){
+          col=tint.rgb;
+          col+=vec3(.26,.14,.044)*bloom*max(0.,1.-distance(world,vec3(1.6,1.,25.))*.54);
+        }else{
+          float d=length(eye-world);
+          vec3 shade=mix(tint.rgb*vec3(.15,.24,.37),tint.rgb*(.76+.16*twilight.y),1.-night);
+          col=mix(shade,tint.rgb*vec3(1.32,.85,.45),tint.a);
+          float fog=.68*smoothstep(21.,88.,d)+.19*exp(-.32*world.y);
+          col=mix(col,mix(vec3(.17,.34,.43),vec3(.76,.76,.64),1.-night),fog*(1.-.50*tint.a));
+        }
+        if(ray.y<-.0001 && pass<=0.){
+          vec2 water=eye.xz-ray.xz*(eye.y/ray.y);
+          float waves=sin(28.*water.y+sin(water.x*2.)+wind*3.)*.48+
+            .31*sin(13.*water.y+2.*water.x+wind)+.21*sin(42.*water.y+water.x*.7+wind*4.);
+          float pulse=wake(water-vec2(1.6,25.),bloom)+wake(water-vec2(-3.3,23.),max(0.,(bloom-.35)/.65));
+          float flecks=noise(water*vec2(1.5,32.));
+          vec3 dark=mix(vec3(.01,.08,.13),vec3(.065,.34,.36),1.-night);
+          col=mix(col,dark,clamp(.49+.24*waves+.22*flecks,.12,.95));
+          col+=vec3(.42,.81,.87)*max(0.,pulse)*.89;
+          col+=vec3(1.,.73,.46)*smoothstep(.78,1.,flecks+.21*waves)*(.09+.36*exp(-abs(ray.x+.34)*6.));
+          col+=vec3(.24,.11,.055)*exp(-.55*length(water-vec2(1.6,25.)));
+        }
+        col*=1.-.32*smoothstep(.2,.9,length(ray.xy));
+        col+=.015*(hash(gl_FragCoord.xy)-.5);
       }
       gl_FragColor=vec4(col,1.);
     }`
@@ -161,26 +278,41 @@
         w*=.78
       }
     }
-    for(let i=0;i<75;i++){
+    if(view!=='lotus')for(let i=0;i<75;i++){
       const a=i*2.4,r=64+random()*63,x=r*sin(a),z=r*cos(a)
       const h=(12+random()*43)*(.42+.58*Math.min(1,Math.abs(x)/36))
       const w=6+random()*13
       drum(x,0,z,w,h,0x387083,w*.29,0,7,.84,w*.36)
       drum(x+w*.36,h,z,w*.29,w*.25,0x568393,0,0,7,.84,w*.12)
     }
-    if(view==='lake'){
-      for(const [x,y,z,w,l] of [[0,4,0,11,3],[-19,8,4,5,2],[19,8,4,5,2],[-10,3,6,3,1],[10,3,6,3,1]]){
+    if(view==='lake'||view==='lotus'){
+      if(view==='lotus'){
+        for(let i=0;i<22;i++){
+          const x=i*3-41,z=-29+9*sin(i*.26),y=1.4+1.24*sin(i*.49)
+          box(x,y,z,3.3,.38,2.1,stone)
+          for(const side of sides)box(x,y/2,z+side*.85,.42,y,.38,wood)
+          if(i%2===0)lamp(x,y+1.12,z,.62)
+        }
+      }
+      const islands=view==='lotus'?[[13,4,-39,11,3],[-41,6,-27,5,2],[35,7,-18,6,2],[2,3,-32,4,1],[24,3,-28,4,1]]:[[0,4,0,11,3],[-19,8,4,5,2],[19,8,4,5,2],[-10,3,6,3,1],[10,3,6,3,1]]
+      for(const [x,y,z,w,l] of islands){
         drum(x,0,z,w*1.14,y,0x37495a,.78*w,0,9,.82)
         box(x,y,z,1.57*w,.66,1.2*w,stone)
         hall(x,y+.3,z,w,l)
       }
-      for(const r of [15,15.6,17]) ring(0,15,-10,r,r===15?.47:.12,gold,1,128)
-      for(let i=0;i<48;i++){
+      if(view!=='lotus')for(const r of [15,15.6,17]) ring(0,15,-10,r,r===15?.47:.12,gold,1,128)
+      if(view!=='lotus')for(let i=0;i<48;i++){
         const a=i*tau/48,x=16.3*cos(a),y=15+16.3*sin(a)
         box(x,y,-10,.39,i%4?.4:1,.38,paper,1)
       }
       for(const s of sides){
-        for(let i=0;i<7;i++) pine(s*(7+i*3),i<3?2:0,3+random()*4,.66+random()*.6)
+        if(view==='lotus'){
+          for(let i=0;i<14;i++){
+            const x=s*(14+i*1.6),z=-9+random()*12,y=.4+random()*.9
+            drum(x,0,z,3,y,0x24394a,1.8,0,7,.72)
+            pine(x,y,z,.46+random()*.89)
+          }
+        }else for(let i=0;i<7;i++) pine(s*(7+i*3),i<3?2:0,3+random()*4,.66+random()*.6)
         for(let i=0;i<5;i++){
           const z=13+i*5,x=s*(12+i*1.55)
           drum(x,0,z,.66,1.8,jade)
@@ -301,6 +433,30 @@
     return [new Float32Array(mesh), new Float32Array(lights)]
   }
 
+  // Parameter-space grid shared by both flowers, floating leaves and airborne petals.
+  function garden(){
+    const data=[]
+    function strip(n,m,point){
+      for(let i=0;i<n;i++)for(let j=0;j<m;j++){
+        const a=point(i/n,j/m), b=point((i+1)/n,j/m), c=point((i+1)/n,(j+1)/m), d=point(i/n,(j+1)/m)
+        data.push(...a,...b,...c,...a,...c,...d)
+      }
+    }
+    for(let k=0;k<2;k++){
+      for(let layer=0;layer<4;layer++){
+        const count=13-layer*2
+        for(let j=0;j<count;j++)
+          strip(12,6,(u,v)=>[tau*j/count+layer*2.4,u,v*2-1,layer/3,k,0,sin(j*23+layer)])
+      }
+      for(let j=0;j<42;j++)
+        strip(8,1,(u,v)=>[tau*j/42,u,v*2-1,0,k,2,sin(j*5.7)])
+    }
+    for(let i=0;i<17;i++)
+      strip(36,3,(u,v)=>[i*1.3+u*6.,v,0,i/17,0,1,i*tau/17])
+    for(let i=0;i<130;i++)
+      strip(2,1,(u,v)=>[0,u*2-1,(v*2-1)*.5*(1-Math.abs(u*2-1)),(i*73%131)/131,i%2,3,i/130])
+    return new Float32Array(data)
+  }
   window.makeScene=function(canvas){
     const gl=canvas.getContext('webgl',{alpha:false,antialias:true,preserveDrawingBuffer:true})
     if(!gl) throw Error('WebGL unavailable')
@@ -340,19 +496,28 @@
       gl.vertexAttribPointer(pigment,4,gl.FLOAT,false,28,12)
       gl.drawArrays(i===1?gl.POINTS:gl.TRIANGLES,0,counts[i])
     }
+    const b=uniform('bloom'),w=uniform('wind'),study=uniform('study')
     let previous
-    return function render({view,facade,item,angle,hour,zoom}){
-      const key=view==='lake'?view:view+(view==='gate'?facade:item)
+    return function render({view,facade,item,angle,hour,zoom,bloom=0,wind=0}){
+      const lotus=view==='lotus'
+      if(lotus&&!buffers[3]){
+        buffers[3]=gl.createBuffer()
+        upload(3,garden())
+      }
+      gl.uniform1f(b,bloom)
+      gl.uniform1f(w,wind)
+      gl.uniform1f(study,lotus?1:0)
+      const key=lotus||view==='lake'?view:view+(view==='gate'?facade:item)
       if(previous!==key){
         model(view,facade,item).forEach((array,i)=>upload(i,array))
         previous=key
       }
       const aspect=canvas.width/canvas.height
-      const [focus,distance,pitch]=view==='gate'?[5.7,23,.103]:view==='lake'?[11.8,55,.12]:[3.14,15,.33]
+      const [focus,distance,pitch]=lotus?[2.52,12.7,.092]:view==='gate'?[5.7,23,.103]:view==='lake'?[11.8,55,.12]:[3.14,15,.33]
       const a=angle*PI/180, c=cos(a), s=sin(a), u=sin(pitch), v=cos(pitch)
-      const f=2.25*Math.min(1,aspect/1.42)*zoom
+      const f=(lotus?1.78:2.25)*Math.min(1,aspect/1.42)*zoom
       gl.viewport(0,0,canvas.width,canvas.height)
-      gl.uniform3f(eye,s*v*distance,focus+u*distance,c*v*distance)
+      gl.uniform3f(eye,s*v*distance,focus+u*distance,c*v*distance+(lotus?24:0))
       gl.uniform3f(right,c,0,-s)
       gl.uniform3f(up,-s*u,v,-c*u)
       gl.uniform3f(forward,-s*v,-u,-c*v)
@@ -363,8 +528,10 @@
       gl.disable(gl.DEPTH_TEST)
       draw(2,0)
       gl.enable(gl.DEPTH_TEST)
-      if(view==='lake')draw(0,-1)
+      if(lotus||view==='lake')draw(0,-1)
+      if(lotus)draw(3,-3)
       draw(0,1)
+      if(lotus)draw(3,3)
       gl.enable(gl.BLEND)
       gl.blendFunc(gl.SRC_ALPHA,gl.ONE)
       gl.depthMask(false)

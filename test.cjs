@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {start,step,exhibits}=require('./game.js');
+const {start,step,exhibits,stringPhrase}=require('./game.js');
 assert.deepEqual(exhibits,['Fruit Cart','Steam Tower','Spice Bins']);
 for(const item of [0,1,2]){
   for(const turns of [0,1,7,8]){
@@ -21,3 +21,13 @@ for(const item of [0,1,2]){
   }
 }
 console.log('Three exhibits, rotation wrap and 600 detour recoveries passed.');
+
+for(const rate of [44100,48000]){
+  const rising=stringPhrase(rate), falling=stringPhrase(rate,true);
+  assert.notDeepEqual(rising,falling);
+  for(const samples of [rising,falling]){
+    const peak=samples.reduce((p,x)=>Math.max(p,Math.abs(x)),0);
+    assert(peak>.1 && peak<1);
+    assert(Math.abs(samples.at(-1))<.001);
+  }
+}
