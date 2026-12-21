@@ -334,6 +334,29 @@ async function compareMix(browser){
     await page.evaluate(()=>{delete performance.now});
     assert.equal(await capture(),cold);
     assert(changed>=1500,'Faint opening steam at 500 ms: '+changed);
+    // Compare the same central patch of each exhibit by day and night.
+    // Whole-frame averages let bright windows hide an unreadable foreground.
+    const foreground=async()=>page.evaluate(async data=>{
+      const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
+      const image=await createImageBitmap(new Blob([bytes],{type:'image/png'}));
+      const ctx=new OffscreenCanvas(160,80).getContext('2d');
+      ctx.drawImage(image,80-image.width/2,40-image.height/2);
+      image.close();
+      const pixels=ctx.getImageData(0,0,160,80).data;
+      let total=0;
+      for(let i=0;i<pixels.length;i+=4)
+        total+=.299*pixels[i]+.587*pixels[i+1]+.114*pixels[i+2];
+      return total/(160*80);
+    },await capture());
+    const daylight=[];
+    for(let i=0;i<3;i++){daylight.push(await foreground());await click('next')}
+    await click('light');await click('light');
+    for(const reference of daylight){
+      assert(reference>60 && await foreground()>.65*reference,'Dim night exhibit: '+await title());
+      await click('next');
+    }
+    await click('light');await click('light');
+    assert.equal(await capture(),cold);
     await page.setViewportSize({width:360,height:680});
     await click('browse');
     for(const [name,number,clue] of [['Fruit Cart',1,/rows of fruit/],['Spice Bins',3,/tag/],['Steam Tower',2,/four stacked steamers/]]){
