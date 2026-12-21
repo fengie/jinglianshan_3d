@@ -24,8 +24,8 @@
         float a=point.x+.16*t*sin(curl);
         float r=1.77+.53*(1.-exp(-8.*t))+.17*t*cos(curl);
         world=vec3(r*cos(a)+.64*t*t,point.y+t*(.32+1.62*t),r*sin(a));
-        tint.a=.29*smoothstep(0.,.14,t)*(1.-smoothstep(.21,1.,t));
-        tint.r=.21+1.08*t;
+        tint.a=.49*smoothstep(0.,.065,t)*(1.-smoothstep(.29,1.,t));
+        tint.r=.31+1.24*sqrt(t);
       }
       if(abs(pass)==1. && pigment.a<0.){
         float gust=sin(point.x*.64+point.z*.54-wind*2.);
@@ -689,7 +689,8 @@
         if(!buffers[5]){
           const jets=[]
           for(let j=0;j<6;j++)for(let k=0;k<12;k++)
-            jets.push(.45+j*PI/3,3.61+j%3,k*.134+j*.08,0,0,0,0)
+            // Every seam responds immediately. Pressure drops as the burst runs out.
+            jets.push(.45+j*PI/3,3.61+j%3,.014*k*k+j*.024,0,0,0,0)
           buffers[5]=gl.createBuffer()
           upload(5,new Float32Array(jets))
         }

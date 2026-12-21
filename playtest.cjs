@@ -196,6 +196,36 @@ const url=pathToFileURL(file).href;
     const observed=[facade,await title(),parseInt(angle),time.toLowerCase(),detail.includes('Exhibit 2 of 3')?'exhibit':'unknown'].join(' / ');
     const expected='Gallery / Steam Tower / 45 / dusk / exhibit';
     assert.equal(observed,expected);
+    // Compare the first half second at the ordinary front view, outside the controls.
+    // Pixel coverage catches a late burst but cannot establish visitor recognition.
+    for(let i=0;i<7;i++)await click('turn');
+    for(let i=0;i<3;i++)await click('light');
+    const capture=async()=>{
+      await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+      return (await page.locator('canvas').screenshot()).toString('base64');
+    };
+    const cold=await capture();
+    await page.evaluate(()=>{performance.now=()=>0});
+    await click('steam');
+    await page.evaluate(()=>{performance.now=()=>500});
+    const hot=await capture();
+    const changed=await page.evaluate(async pair=>{
+      const [a,b]=await Promise.all(pair.map(async data=>{
+        const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
+        const image=await createImageBitmap(new Blob([bytes],{type:'image/png'}));
+        const ctx=new OffscreenCanvas(image.width,image.height).getContext('2d');
+        ctx.drawImage(image,0,0);
+        return ctx.getImageData(0,0,image.width,image.height).data;
+      }));
+      let n=0;
+      for(let i=0;i<a.length;i+=4)
+        if(Math.max(...[0,1,2].map(k=>Math.abs(a[i+k]-b[i+k])))>=48)n++;
+      return n;
+    },[cold,hot]);
+    await click('steam');
+    await page.evaluate(()=>{delete performance.now});
+    assert.equal(await capture(),cold);
+    assert(changed>=1500,'Faint opening steam at 500 ms: '+changed);
     await page.setViewportSize({width:360,height:680});
     await click('browse');
     for(const [name,number,clue] of [['Fruit Cart',1,/rows of fruit/],['Spice Bins',3,/tag/],['Steam Tower',2,/four stacked steamers/]]){
