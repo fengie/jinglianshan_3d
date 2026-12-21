@@ -117,6 +117,7 @@
     uniform vec3 eye, right, up, forward;
     uniform vec2 lens;
     uniform float pass, night;
+    uniform float lakeFocus;
     uniform vec3 displayLight;
     uniform vec2 twilight;
     float hash(vec2 p){return fract(sin(dot(p,vec2(43.941,17.31)))*1328.51);}
@@ -176,7 +177,7 @@
         col+=vec3(1.,.77,.42)*(.43*exp(-6.*sun)+.65*(1.-smoothstep(.058,.06,sun)));
         vec2 grid=vec2(atan(ray.x,ray.z),ray.y)*160.;
         col+=night*step(.985,hash(floor(grid)))*(1.-smoothstep(.0,.22,length(fract(grid)-.5)));
-        if(ray.y<0.) col=mix(col,lake,.34+min(.58,h));
+        if(ray.y<0. && lakeFocus==0.) col=mix(col,lake,.34+min(.58,h));
       }else if(pass==5.){
         vec2 p=2.*gl_PointCoord-1.;
         float edge=max(0.,1.-dot(p,p));
@@ -200,12 +201,31 @@
         col+=tint.a*vec3(.17,.1,.025);
         float fog=smoothstep(23.,147.,d)+.38*smoothstep(36.,70.,d)*exp(-.16*max(0.,world.y));
         col=mix(col,mist,min(.95,fog)*(1.-.55*tint.a));
-        if(pass<0.){
+        if(pass<0. && lakeFocus==0.){
           vec3 surface=mix(eye,vec3(world.x,-world.y,world.z),eye.y/(eye.y+world.y));
           float wave=sin(34.*surface.z+1.8*sin(surface.x*2.+surface.z*3.));
           float streak=hash(floor(surface.xz*vec2(.6,19.)));
           col=mix(col,lake,.48+.16*wave+.14*streak)+.18*step(.94,streak);
         }
+      }
+      if(lakeFocus>0.){
+        // A single sheet under the reflected sky, roofs and mountain silhouettes.
+        vec3 r=pass==0.?normalize(forward+right*world.x/lens.x+up*world.y/lens.y)
+                        :normalize(vec3(world.x,world.y*sign(pass),world.z)-eye);
+        if(pass!=0. && world.y<0.) discard;
+        if(r.y<0. && pass<=0.){
+          float slope=-r.y;
+          vec2 p=eye.xz+r.xz*(eye.y/slope);
+          // Project a world-space ripple into pixels. Lose fine strokes before broad ones.
+          float density=lakeFocus*slope*slope/eye.y;
+          float swell=sin(3.6*p.y+.8*sin(1.7*p.x))*smoothstep(1.4,4.,density);
+          float brush=noise(p*vec2(.55,3.2))*smoothstep(3.,9.,density);
+          float glint=smoothstep(.62,.95,brush+.14*swell);
+          float scatter=1.-pow(1.-slope,5.);
+          col=mix(col,lake,scatter*(.62+.09*swell+.15*brush));
+          col+=vec3(1.,.81,.48)*glint*(.06+.19*exp(-6.*abs(r.x+.38)));
+        }
+        col=mix(mist,col,smoothstep(0.,.135,abs(r.y)));
       }
       if(study>0.){
         vec3 ray=normalize(world-eye);
@@ -668,6 +688,7 @@
       gl.drawArrays(i===1||i===5?gl.POINTS:gl.TRIANGLES,0,counts[i])
     }
     const b=uniform('bloom'),w=uniform('wind'),study=uniform('study')
+    const lakeFocus=uniform('lakeFocus')
     const beat=uniform('beat')
     const vapor=uniform('steam')
     const lift=uniform('scoop'),travel=uniform('travel')
@@ -709,6 +730,7 @@
       const a=angle*PI/180, c=cos(a), s=sin(a)
       const tilt=pitch-.29*cross, u=sin(tilt), v=cos(tilt)
       const f=(lotus?1.78:market?1.2:2.25)*Math.min(1,aspect/1.42)*zoom
+      gl.uniform1f(lakeFocus,view==='lake'?f*canvas.height*.5:0)
       gl.viewport(0,0,canvas.width,canvas.height)
       if(cross){
         // Descend before the lintel. Keep the eye on the court axis even when looking back.
