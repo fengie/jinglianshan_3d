@@ -205,7 +205,16 @@ else {
       $('region').textContent=['Kunlun',names[hours.indexOf(hour)],Math.round(angle)+'°'].join('  ·  ');
     }catch{fail()}
   }
+  $('cross').oninput=()=>update('cross',$('cross').valueAsNumber);
   function update(action,value){
+    if(action==='cross'){
+      if(!s.cross||!value)s.orbit=0;
+      s.cross=value/100;
+    }
+    if(['back','gate','open','browse','lake','lotus'].includes(action)){
+      s.cross=0;
+      $('cross').value=0;
+    }
     if(s.view==='lotus'&&action==='cranes'){
       silence();
       began=playing=null;
@@ -279,6 +288,10 @@ else {
       captions[s.item][s.browsing?0:1];
     $('light').textContent=names[hours.indexOf(nextHour(lotus?flowerHour:s.hour))];
     Array.from($('items').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===s.item)));
+    if(gate&&s.cross){
+      $('title').textContent=s.cross<.45?'Approach':s.cross<.72?'Threshold':'Inner court';
+      $('detail').textContent='Drag to look around. Press K to return to the gate.';
+    }
     for(const id of ['gate','lake','lotus','browse']) $(id).setAttribute('aria-pressed',String(id==='browse'?s.browsing:id===s.view));
     if(action==='open'||action==='browse') $('items').children[s.item].focus();
     if(action==='visit') $('next').focus();

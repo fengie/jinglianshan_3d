@@ -667,7 +667,7 @@
     const lift=uniform('scoop'),travel=uniform('travel')
     const contacts=uniform('contacts')
     let previous,mesh,lastPose,lastAnswer
-    return function render({view,facade,item,angle,hour,zoom,bloom=0,wind=0,dance=null,answer=reedScore.answer,steam=null,scoop=0,roll=0}){
+    return function render({view,facade,item,angle,hour,zoom,cross=0,bloom=0,wind=0,dance=null,answer=reedScore.answer,steam=null,scoop=0,roll=0}){
       gl.uniform1f(travel,distanceAt(roll))
       gl.uniform1f(lift,scoop)
       const lotus=view==='lotus'
@@ -699,10 +699,15 @@
       const market=view==='exhibit'
       const [x,z]=market?stalls[item]:[0,lotus?24:0]
       const [focus,distance,pitch]=lotus?[2.52,12.7,.092]:view==='gate'?[5.7,23,.103]:view==='lake'?[11.8,55,.12]:[3.14,8,.33]
-      const a=angle*PI/180, c=cos(a), s=sin(a), u=sin(pitch), v=cos(pitch)
+      const a=angle*PI/180, c=cos(a), s=sin(a)
+      const tilt=pitch-.22*cross, u=sin(tilt), v=cos(tilt)
       const f=(lotus?1.78:market?1.2:2.25)*Math.min(1,aspect/1.42)*zoom
       gl.viewport(0,0,canvas.width,canvas.height)
-      gl.uniform3f(eye,x+s*v*distance,focus+u*distance,z+c*v*distance)
+      if(cross){
+        // Descend before the lintel. Keep the eye on the court axis even when looking back.
+        const t=Math.min(1,cross/.46)
+        gl.uniform3f(eye,0,3.2+(focus+sin(pitch)*distance-3.2)*(1-t*t*(3-2*t)),cos(pitch)*distance*(1-cross)-16*cross)
+      }else gl.uniform3f(eye,x+s*v*distance,focus+u*distance,z+c*v*distance)
       gl.uniform3f(right,c,0,-s)
       gl.uniform3f(up,-s*u,v,-c*u)
       gl.uniform3f(forward,-s*v,-u,-c*v)
