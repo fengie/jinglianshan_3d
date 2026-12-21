@@ -66,23 +66,39 @@ else {
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   let context,voice,muted=false,opened=false,flowerHour=0;
   let bloom=0,wind=0,origin=0,began=null;
+  let cranes=false, dance=0, playing=null, generation=0, reedBuffer;
+  function showPose(time){
+    dance=time;
+    $('pose').value=Math.round(time*100);
+    $('pose').setAttribute('aria-valuetext',time.toFixed(2)+' seconds');
+    if(time>=reedScore.duration)playing=null;
+    $('awaken').textContent=playing!==null?'Pause':time===0||time>=reedScore.duration?'Dance':'Resume';
+  }
+  $('pose').oninput=()=>{
+    playing=null;
+    silence();
+    showPose(Number($('pose').value)/100);
+    if(!frame)frame=requestAnimationFrame(draw);
+  };
   function silence(){
+    generation++;
     if(voice){voice.stop();voice.disconnect();voice=null}
   }
   async function play(){
     silence();
     if(muted)return;
+    const token=generation;
     try{
       context??=new AudioContext();
       if(context.state!=='running')await context.resume();
-      if(muted||s.view!=='lotus'||voice||document.hidden)return;
-      const audio=stringPhrase(context.sampleRate,!opened);
+      if(generation!==token||muted||s.view!=='lotus'||voice||document.hidden||(cranes&&playing===null))return;
+      const audio=cranes?(reedBuffer??=reedSound(context.sampleRate)):stringPhrase(context.sampleRate,!opened);
       const buf=context.createBuffer(1,audio.length,context.sampleRate);
       buf.copyToChannel(audio,0);
       voice=context.createBufferSource();
       voice.buffer=buf;
       voice.connect(context.destination);
-      voice.start();
+      voice.start(0,cranes?(performance.now()-playing)/1000:0);
     }catch{ $('mute').textContent='Audio unavailable'; }
   }
   function unfurl(){
@@ -93,7 +109,12 @@ else {
     play();
     if(!frame)frame=requestAnimationFrame(draw);
   }
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)silence()});
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){
+      silence();
+      if(playing!==null){playing=null;showPose(dance)}
+    }
+  });
   const fail=()=>{silence(); $('error').hidden=false; };
   function draw(){
     frame=0;
@@ -107,31 +128,61 @@ else {
       const angle=s.view==='exhibit'?s.angle:s.orbit;
       const framing=s.browsing ? .72 : s.view==='exhibit' ? 1.17 : 1;
       const lotus=s.view==='lotus', hour=lotus?flowerHour:s.hour;
+      if(lotus&&cranes&&playing!==null){
+        showPose(Math.min(reedScore.duration,(performance.now()-playing)/1000));
+      }
       if(lotus&&began!==null){
         const t=reduce.matches?1:Math.min(1,Math.max(0,(performance.now()-began)/3800));
         bloom=origin+(Number(opened)-origin)*t;
         wind=bloom*3.5;
         if(t===1)began=null;
       }
-      render({...s,angle,hour,bloom:lotus?bloom:0,wind:lotus?wind:0,zoom:s.zoom*framing});
-      if(lotus&&began!==null)frame=requestAnimationFrame(draw);
+      render({...s,angle,hour,dance:lotus&&cranes?dance:null,bloom:lotus?bloom:0,wind:lotus?wind:0,zoom:s.zoom*framing});
+      if(lotus&&(began!==null||playing!==null))frame=requestAnimationFrame(draw);
       $('region').textContent=['Kunlun',names[hours.indexOf(hour)],Math.round(angle)+'°'].join('  ·  ');
     }catch{fail()}
   }
   function update(action,value){
-    if(s.view==='lotus'&&action==='awaken'){unfurl();return}
+    if(s.view==='lotus'&&action==='cranes'){
+      silence();
+      began=playing=null;
+      bloom=Number(opened);wind=bloom*3.5;
+      cranes=!cranes;
+      if(cranes)showPose(0);
+      else $('awaken').textContent=opened?'Fold':'Unfold';
+    }
+    if(s.view==='lotus'&&action==='awaken'){
+      if(!cranes){unfurl();return}
+      if(playing!==null){playing=null;silence();showPose(dance)}
+      else{
+        if(dance>=reedScore.duration)dance=0;
+        playing=performance.now()-dance*1000;
+        play();
+        showPose(dance);
+      }
+      if(!frame)frame=requestAnimationFrame(draw);
+      return;
+    }
     if(s.view==='lotus'&&action==='mute'){
       muted=!muted;
       $('mute').textContent=muted?'Unmute':'Mute';
       $('mute').setAttribute('aria-pressed',String(muted));
       if(muted)silence();
+      else if(cranes&&playing!==null)play();
       return;
     }
     if(s.view==='lotus'&&action==='light')flowerHour=nextHour(flowerHour);
     else step(s,action,value);
     const lotus=s.view==='lotus';
     if(!lotus&&began!==null){began=null;bloom=Number(opened);wind=bloom*3.5}
-    if(!lotus)silence();
+    if(!lotus){
+      silence();playing=null;cranes=false;
+      $('awaken').textContent=opened?'Fold':'Unfold';
+    }
+    $('cranes').textContent=cranes?'Lotus':'Cranes';
+    $('cranes').setAttribute('aria-pressed',String(cranes));
+    $('pose').setAttribute('aria-label','Dance timeline');
+    $('score').hidden=!cranes;
     if(!frame) frame=requestAnimationFrame(draw);
     if(action==='drag')return;
     const gate=s.view==='gate',lake=s.view==='lake';
@@ -140,8 +191,8 @@ else {
     $('entrance').hidden=!gate;$('back').hidden=gate;
     $('items').hidden=$('visit').hidden=!s.browsing;
     $('next').hidden=s.view!=='exhibit'||s.browsing;
-    $('title').textContent=lotus?'Lotus tide':gate?(s.facade?'Gallery':'Portal'):lake?'Moon Gate Lake':exhibits[s.item];
-    $('detail').textContent=lotus?'Drag to orbit. Unfold the flowers to hear their strings.':gate?'Change the entrance or explore the river market.':lake?'Return to the gate to revisit your selection.':
+    $('title').textContent=lotus?(cranes?'Reed dance':'Lotus tide'):gate?(s.facade?'Gallery':'Portal'):lake?'Moon Gate Lake':exhibits[s.item];
+    $('detail').textContent=lotus?(cranes?'Drag to orbit. Slide Pose to study each wingbeat.':'Drag to orbit. Unfold the flowers to hear their strings.'):gate?'Change the entrance or explore the river market.':lake?'Return to the gate to revisit your selection.':
       (s.browsing?'River market · Preview ':'River market · Exhibit ')+(s.item+1)+' of 3';
     $('light').textContent=names[hours.indexOf(nextHour(lotus?flowerHour:s.hour))];
     Array.from($('items').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===s.item)));
@@ -169,6 +220,7 @@ else {
   try{
     render=window.makeScene(canvas);
     new ResizeObserver(()=>update('resize')).observe(canvas);
-    update(location.hash==='#lotus'?'lotus':'start');
+    update(['#lotus','#cranes'].includes(location.hash)?'lotus':'start');
+    if(location.hash==='#cranes')update('cranes');
   }catch{fail()}
 }

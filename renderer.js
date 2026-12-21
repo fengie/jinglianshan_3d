@@ -88,6 +88,8 @@
       vec2 p=floor(uv),u=fract(uv);u=u*u*(3.-2.*u);
       return mix(mix(hash(p),hash(p+vec2(1,0)),u.x),mix(hash(p+vec2(0,1)),hash(p+1.),u.x),u.y);
     }
+    uniform float beat;
+    uniform vec2 contacts;
     float wake(vec2 p,float phase){
       float r=length(p);
       float b=r-10.*phase;
@@ -163,7 +165,7 @@
         if(pass==0.) ray=normalize(forward+right*world.x/lens.x+up*world.y/lens.y);
         if(pass<0.) ray=normalize(vec3(world.x,-world.y,world.z)-eye);
         if(pass==0.) col=lakeStudy(ray);
-        else if(abs(pass)==3.){
+        else if(abs(pass)>=3.){
           col=tint.rgb;
           col+=vec3(.26,.14,.044)*bloom*max(0.,1.-distance(world,vec3(1.6,1.,25.))*.54);
         }else{
@@ -178,6 +180,13 @@
           float waves=sin(28.*water.y+sin(water.x*2.)+wind*3.)*.48+
             .31*sin(13.*water.y+2.*water.x+wind)+.21*sin(42.*water.y+water.x*.7+wind*4.);
           float pulse=wake(water-vec2(1.6,25.),bloom)+wake(water-vec2(-3.3,23.),max(0.,(bloom-.35)/.65));
+          if(beat>=0.){
+            pulse=wake(water-vec2(-2.49,25.),clamp((beat-contacts.x)*.51,0.,1.))
+                 +wake(water-vec2(2.64,22.),clamp((beat-contacts.y)*.55,0.,1.));
+            float nearFoot=min(length(water-vec2(-2.49,25.)),length(water-vec2(2.64,22.)));
+            col+=vec3(.17,.29,.35)*exp(-1.1*nearFoot);
+            col+=vec3(.2,.39,.46)*exp(-8.*abs(nearFoot-.47))*max(0.,waves);
+          }
           float flecks=noise(water*vec2(1.5,32.));
           vec3 dark=mix(vec3(.01,.08,.13),vec3(.065,.34,.36),1.-night);
           col=mix(col,dark,clamp(.49+.24*waves+.22*flecks,.12,.95));
@@ -497,15 +506,27 @@
       gl.drawArrays(i===1?gl.POINTS:gl.TRIANGLES,0,counts[i])
     }
     const b=uniform('bloom'),w=uniform('wind'),study=uniform('study')
-    let previous
-    return function render({view,facade,item,angle,hour,zoom,bloom=0,wind=0}){
+    const beat=uniform('beat')
+    gl.uniform2f(uniform('contacts'),reedScore.land,reedScore.land+reedScore.answer)
+    let previous,mesh,lastPose
+    return function render({view,facade,item,angle,hour,zoom,bloom=0,wind=0,dance=null}){
       const lotus=view==='lotus'
       if(lotus&&!buffers[3]){
         buffers[3]=gl.createBuffer()
         upload(3,garden())
       }
-      gl.uniform1f(b,bloom)
-      gl.uniform1f(w,wind)
+      const birds=lotus&&dance!==null
+      gl.uniform1f(beat,birds?dance:-1)
+      if(birds&&dance!==lastPose){
+        buffers[4]??=gl.createBuffer()
+        mesh=craneDance(dance,mesh)
+        lastPose=dance
+        gl.bindBuffer(gl.ARRAY_BUFFER,buffers[4])
+        gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.DYNAMIC_DRAW)
+        counts[4]=mesh.length/7
+      }
+      gl.uniform1f(b,birds?0:bloom)
+      gl.uniform1f(w,birds?dance*.63:wind)
       gl.uniform1f(study,lotus?1:0)
       const key=lotus||view==='lake'?view:view+(view==='gate'?facade:item)
       if(previous!==key){
@@ -529,9 +550,9 @@
       draw(2,0)
       gl.enable(gl.DEPTH_TEST)
       if(lotus||view==='lake')draw(0,-1)
-      if(lotus)draw(3,-3)
+      if(lotus)draw(birds?4:3,birds?-4:-3)
       draw(0,1)
-      if(lotus)draw(3,3)
+      if(lotus)draw(birds?4:3,birds?4:3)
       gl.enable(gl.BLEND)
       gl.blendFunc(gl.SRC_ALPHA,gl.ONE)
       gl.depthMask(false)

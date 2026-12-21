@@ -31,3 +31,20 @@ for(const rate of [44100,48000]){
     assert(Math.abs(samples.at(-1))<.001);
   }
 }
+
+const {craneDance,reedScore,reedSound}=require('./cranes.js');
+const still=craneDance(0), apex=craneDance((reedScore.takeoff+reedScore.land)/2);
+assert.deepEqual(still,craneDance(reedScore.duration));
+assert.notDeepEqual(still,apex);
+const mesh=still.slice();
+for(let i=0;i<=53;i++){
+  assert.equal(craneDance(i/10,mesh),mesh);
+  assert(mesh.every(Number.isFinite));
+}
+const answer=reedSound(48000);
+assert.equal(answer.length,Math.ceil(48000*reedScore.duration));
+assert(answer.every(x=>Math.abs(x)<1));
+for(const shift of [0,reedScore.answer]){
+  const sample=Math.round(48000*(reedScore.land+shift));
+  assert(answer.slice(sample,sample+2400).some(x=>Math.abs(x)>.12));
+}

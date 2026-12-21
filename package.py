@@ -3,7 +3,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parent
 build = (root / "index.html").read_text(encoding="utf-8")
-for name in ("renderer.js", "game.js"):
+for name in ("cranes.js", "renderer.js", "game.js"):
     source = (root / name).read_text(encoding="utf-8")
     slot = f'<script src="{name}"></script>'
     if build.count(slot) != 1 or "</script" in source.lower():
