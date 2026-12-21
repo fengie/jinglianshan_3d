@@ -28,6 +28,21 @@ const url=pathToFileURL(file).href;
     });
     await page.goto(url);
     const click=id=>page.locator('#'+id).click({timeout:4000});
+    const checkPressed=async button=>{
+      await button.hover();
+      assert.equal(await button.getAttribute('aria-pressed'),'true');
+      const ratio=await button.evaluate(el=>{
+        const luminance=rgb=>{
+          const [r,g,b]=rgb.match(/\d+/g).map(n=>n/255)
+            .map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4);
+          return .2126*r+.7152*g+.0722*b;
+        };
+        const style=getComputedStyle(el);
+        const a=luminance(style.color),b=luminance(style.backgroundColor);
+        return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+      });
+      assert(ratio>=4.5,'Pressed label contrast on hover '+ratio);
+    };
     const title=()=>page.locator('#title').innerText();
     const picture=async()=>{
       await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
@@ -39,8 +54,10 @@ const url=pathToFileURL(file).href;
     const initial=await picture();
     await page.emulateMedia({reducedMotion:'reduce'});
     await click('lotus');
+    await checkPressed(page.locator('#lotus'));
     const bud=await picture();
     await click('cranes');
+    await checkPressed(page.locator('#cranes'));
     const rest=await picture();
     assert.notEqual(rest,bud);
     const pose=page.locator('#pose');
@@ -99,6 +116,7 @@ const url=pathToFileURL(file).href;
     const baseline=await uploads();
     assert(baseline>0);
     await page.getByRole('button',{name:'Steam Tower'}).click();
+    await checkPressed(page.getByRole('button',{name:'Steam Tower'}));
     const before=await picture();
     assert.notEqual(before,cart);
     await caption('Preview',2,/four stacked steamers/);
