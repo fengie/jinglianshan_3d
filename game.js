@@ -69,10 +69,11 @@ else {
   const s=start(), $=id=>document.getElementById(id), canvas=document.querySelector('canvas');
   let render, frame=0, pointer=null;
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-  let vent=null;
-  function setVent(time){
-    vent=time;
-    $('steam').textContent=vent===null?'Vent steam':'Clear steam';
+  let demonstration=null;
+  function demonstrate(id){
+    demonstration=id?{id,start:performance.now()}:null;
+    $('steam').textContent=id==='steam'?'Clear steam':'Vent steam';
+    $('scoop').textContent=id==='scoop'?'Put back':'Lift scoops';
   }
   let context,voice,muted=false,opened=false,flowerHour=0;
   let bloom=0,wind=0,origin=0,began=null;
@@ -194,10 +195,11 @@ else {
         wind=bloom*3.5;
         if(t===1)began=null;
       }
-      const age=vent===null?null:reduce.matches?1.6:(performance.now()-vent)/1000;
-      if(age>=3.73)setVent(null);
-      render({...s,angle,hour,answer,steam:vent===null?null:age,dance:lotus&&cranes?dance:null,bloom:lotus?bloom:0,wind:lotus?wind:0,zoom:s.zoom*framing});
-      if((lotus&&(began!==null||playing!==null))||(vent!==null&&!reduce.matches))frame=requestAnimationFrame(draw);
+      const age=!demonstration?0:reduce.matches?1.6:(performance.now()-demonstration.start)/1000;
+      if(age>=3.73)demonstrate(null);
+      render({...s,angle,hour,answer,steam:demonstration?.id==='steam'?age:null,
+        scoop:demonstration?.id==='scoop'?age:0,dance:lotus&&cranes?dance:null,bloom:lotus?bloom:0,wind:lotus?wind:0,zoom:s.zoom*framing});
+      if((lotus&&(began!==null||playing!==null))||(demonstration&&!reduce.matches))frame=requestAnimationFrame(draw);
       $('region').textContent=['Kunlun',names[hours.indexOf(hour)],Math.round(angle)+'°'].join('  ·  ');
     }catch{fail()}
   }
@@ -245,9 +247,10 @@ else {
     }
     if(s.view==='lotus'&&action==='light')flowerHour=nextHour(flowerHour);
     else step(s,action,value);
-    $('steam').hidden=s.view!=='exhibit'||s.browsing||s.item!==1;
-    if($('steam').hidden&&vent!==null)setVent(null);
-    if(action==='steam'&&!$('steam').hidden)setVent(vent===null?performance.now():null);
+    const demo=s.view==='exhibit'&&!s.browsing?[null,'steam','scoop'][s.item]:null;
+    for(const id of ['steam','scoop'])$(id).hidden=id!==demo;
+    if(demonstration&&demonstration.id!==demo)demonstrate(null);
+    if(demo&&action===demo)demonstrate(demonstration?null:demo);
     const lotus=s.view==='lotus';
     if(!lotus&&began!==null){began=null;bloom=Number(opened);wind=bloom*3.5}
     if(!lotus){

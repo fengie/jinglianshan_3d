@@ -11,6 +11,7 @@
     uniform vec2 lens;
     uniform float pass;
     uniform vec2 steam;
+    uniform float scoop;
     varying vec4 tint;
     uniform highp float bloom, wind, study;
     varying vec3 world;
@@ -27,7 +28,14 @@
         tint.a=.49*smoothstep(0.,.065,t)*(1.-smoothstep(.29,1.,t));
         tint.r=.31+1.24*sqrt(t);
       }
-      if(abs(pass)==1. && pigment.a<0.){
+      if(pass==1. && pigment.a>=2.){
+        // Keep the measure level. Lift clear before drawing it towards the visitor.
+        float delay=(pigment.a-2.)*.13;
+        float t=min(scoop-delay,3.73-scoop-(.26-delay));
+        world.y+=1.26*smoothstep(0.,.78,t);
+        world.z+=1.12*smoothstep(.22,1.06,t);
+        tint.a=0.;
+      }else if(abs(pass)==1. && pigment.a<0.){
         float gust=sin(point.x*.64+point.z*.54-wind*2.);
         world.x+=point.y*point.y*(.046+.054*gust);
         world.z+=.039*point.y*sin(point.z+wind*3.);
@@ -555,7 +563,14 @@
           box(a,3.64,z,1.74,.09,2.64,gold)
           box(a,3.73,z,1.56,.12,2.46,c)
           drum(a,3.79,z,.76,.53,c,.16,0,14,1.54)
-          drum(a,4.03,z-.38,.09,.88,paper,.12,0,8,1,.34)
+          const start=mesh.length,b=z-.14
+          drum(a,4,b,.19,.23,wood,.39,0,12,1.14)
+          drum(a,4.2,b,.41,.06,paper,.41,0,12,1.14)
+          drum(a,4.26,b,.35,.16,c,.1,0,12,1.14)
+          drum(a,4.15,b-.34,.084,.85,paper,.11,0,8,1,.47)
+          drum(a+.45,4.95,b-.34,.125,.09,red,.125,0,8)
+          // Above the 0..1 light range, 2..4 identify the three rigid groups.
+          for(let j=start+6;j<mesh.length;j+=7)mesh[j]=3+i
           box(a,3.22,z+1.33,.85,.49,.06,paper)
           box(a,3.22,z+1.38,.33,.21,.04,c)
         }
@@ -631,9 +646,11 @@
     const b=uniform('bloom'),w=uniform('wind'),study=uniform('study')
     const beat=uniform('beat')
     const vapor=uniform('steam')
+    const lift=uniform('scoop')
     const contacts=uniform('contacts')
     let previous,mesh,lastPose,lastAnswer
-    return function render({view,facade,item,angle,hour,zoom,bloom=0,wind=0,dance=null,answer=reedScore.answer,steam=null}){
+    return function render({view,facade,item,angle,hour,zoom,bloom=0,wind=0,dance=null,answer=reedScore.answer,steam=null,scoop=0}){
+      gl.uniform1f(lift,scoop)
       const lotus=view==='lotus'
       if(lotus&&!buffers[3]){
         buffers[3]=gl.createBuffer()

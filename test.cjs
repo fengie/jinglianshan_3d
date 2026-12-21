@@ -105,6 +105,21 @@ for(const view of ['lotus','lake','gate','exhibit']){
   assert(solid.every(Number.isFinite) && lights.every(Number.isFinite));
   const stems=solid.some((value,i)=>i%7===6 && value<0);
   assert.equal(stems,view==='lotus');
+  const groups=new Map();
+  for(let i=0;i<solid.length;i+=7){
+    const group=solid[i+6];
+    if(group<=1)continue;
+    assert([2,3,4].includes(group));
+    assert(Math.abs(solid[i]-10-(group-3)*1.83)<.7);
+    const heights=groups.get(group)||new Set();
+    heights.add(Math.round(solid[i+1]*100));
+    groups.set(group,heights);
+  }
+  assert.equal(groups.size,view==='exhibit'?3:0);
+  for(const heights of groups.values()){
+    // Bowl, rim, measure of spice, handle and lacquered tip.
+    for(const y of [400,426,442,500,504])assert(heights.has(y));
+  }
   const [x,y,z,width]=view==='lotus'?[13,4.3,-39,11]:view==='lake'?[0,4.3,0,11]:[0,0,-32,8];
   for(const side of [-1,1]){
     for(const h of [.66,.73])
