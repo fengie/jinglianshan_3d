@@ -36,7 +36,26 @@ const {craneDance,reedScore,reedSound}=require('./cranes.js');
 const still=craneDance(0), apex=craneDance((reedScore.takeoff+reedScore.land)/2);
 assert.deepEqual(still,craneDance(reedScore.duration));
 assert.notDeepEqual(still,apex);
+// Sample both legs in the actual draw buffer. Each starts with two 8-sided
+// segments and three 5-sided toes. Water and its reflection meet at y=0.
+function sole(vertices,bird,leg){
+  const stride=(2*8+3*5)*6*7;
+  const offset=bird*vertices.length/2+leg*stride;
+  let y=Infinity;
+  for(let i=offset+1;i<offset+stride;i+=7)y=Math.min(y,vertices[i]);
+  return y;
+}
 const mesh=still.slice();
+for(const delay of [0,reedScore.answer])for(const bird of [0,1]){
+  const lift=reedScore.takeoff+bird*delay, land=reedScore.land+bird*delay;
+  for(const t of [0,lift,lift+1/60,land-1/60,land,land+.17,reedScore.duration]){
+    craneDance(t,mesh,delay);
+    for(const leg of [0,1]){
+      const y=sole(mesh,bird,leg);
+      assert(t>lift&&t<land ? y>.05 : y>=0&&y<.0001,`foot ${bird}/${leg} at ${t} clears water by ${y}`);
+    }
+  }
+}
 for(let i=0;i<=53;i++){
   assert.equal(craneDance(i/10,mesh),mesh);
   assert(mesh.every(Number.isFinite));

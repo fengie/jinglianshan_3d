@@ -133,13 +133,15 @@ function craneDance(seconds, data=new Float32Array(113568), answer=reedScore.ans
         return [a-r*cos(t),b,c,v*sin(t),w*sin(t)];
       }),color,12);
     }
+    // Anchor the toes to the reflection plane without moving the apex.
+    const toeDrop=.027, toeRadius=.007, plant=toeDrop+toeRadius;
     for(const side of [-1,1]){
-      const foot=[-.07-.31*jump,.055+1.19*jump,side*.14];
+      const foot=[-.07-.31*jump,plant+(1.245-plant)*jump,side*.14];
       const hip=[0,h-.17,side*.16];
       const shin=add(hip,foot,-1);
       const ankle=add(mix(foot,hip,.5),unit([-shin[1],shin[0],0]),sqrt(Math.max(0,.94**2-(hypot(...shin)*.5)**2)));
       tube([[...hip,.069],[...ankle,.046],[...foot,.03]],ink);
-      for(const dz of [-1,0,1])tube([[...foot,.028],[...add(foot,[.3-.07*Math.abs(dz),-.027,dz*.13]),.007]],ink,5);
+      for(const dz of [-1,0,1])tube([[...foot,.028],[...add(foot,[.3-.07*Math.abs(dz),-toeDrop,dz*.13]),toeRadius]],ink,5);
     }
     tube([[-1.33,h+.04,0,.01],[-.62,h+.08,0,.32,.32],[0,h,0,.47,.44],[.47,h+.04,0,.41,.36],[.7,h+.16,0,.17]],ivory,14);
     const bend=bow+.34*settle;
