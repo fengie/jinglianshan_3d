@@ -5,6 +5,14 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Jinglianshan 3D · Kunlun</title>
 <style>
+#demo{width:130px;min-height:42px}#demo button{width:100%}
+#rake{min-width:7.5em}
+#light{min-width:7em}
+#inspect:not([hidden]){display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+#moment{accent-color:#f1ce92;width:clamp(104px,14vw,190px);height:30px}
+footer>section:last-child{margin-left:auto}
+#entrance label{display:flex;align-items:center;gap:6px;min-height:42px}
+#cross{accent-color:#f1ce92;height:30px;width:clamp(100px,15vw,200px)}
 *{box-sizing:border-box}body{margin:0;color:#fff6e4;background:#101d26;font:15px system-ui;min-height:100dvh;display:flex;flex-direction:column}
 canvas{width:100%;height:100%;position:absolute;inset:0;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
 main{position:relative;flex:1;min-height:240px}header,footer,nav,section{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
@@ -13,24 +21,36 @@ b{font:small-caps 22px Georgia;letter-spacing:1px}b:before{content:"山";padding
 h1{font:normal clamp(24px,3vw,38px) Georgia;margin:5px 0}small{font-size:11px;color:#e7c58b;letter-spacing:2px;text-transform:uppercase}
 button{cursor:pointer;font:inherit;color:inherit;border:1px solid #8b9599;border-radius:4px;background:#192d36;padding:10px 14px;min-height:42px}
 button:hover{background:#324951}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-[aria-pressed=true],button.primary{color:#19252a;background:#f1ce92;border-color:#ffe5b5}
+button[aria-pressed=true],button.primary{color:#19252a;background:#f1ce92;border-color:#ffe5b5}
 aside{position:absolute;bottom:0;padding:38px 3vw 15px;width:100%;background:linear-gradient(transparent,#08161aee);pointer-events:none}
 [hidden]{display:none}#error{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;padding:20px;background:#101d26;z-index:2}#error[hidden]{display:none}
 @media(max-width:700px){header,footer{padding:9px 12px}button{padding:8px;font-size:13px}b{font-size:18px}aside{font-size:13px}nav,section{gap:5px}}
+#pose{vertical-align:middle;accent-color:#f1ce92;width:clamp(95px,14vw,210px)}#cranes[aria-pressed=true]{background:#192d36;color:#f1ce92}#lotus{border-color:#e4ad78}#awaken{min-width:142px}body.study aside{padding-bottom:20px}
+body.study main{background:#0b1e2c}body.study header,body.study footer{background:#081720}
+body.study h1{color:#ffecd1;letter-spacing:.03em}
+#score{flex-basis:100%;justify-content:center}#cranes{min-width:85px}
+@media(max-width:700px){body.study #awaken{min-width:85px}#cranes{min-width:65px}body.study aside{padding-bottom:6px}body.study h1{font-size:20px}body.study #detail{font-size:12px}}
 </style>
 <header><b>Jinglianshan 3D</b><nav aria-label="Travel">
-<button id="gate">Gate</button><button id="browse">Browse</button><button id="lake">Lake</button><button id="light">Dusk</button></nav></header>
+<button id="gate">Gate</button><button id="browse">Browse</button><button id="lake">Lake</button><button id="lotus">Lotus tide</button><button id="light">Set dusk</button></nav></header>
 <main>
 <canvas aria-label="Kunlun gallery. Drag to orbit or use Rotate."></canvas>
 <aside aria-live="polite"><small id="region"></small><h1 id="title"></h1><span id="detail"></span></aside>
 </main>
 <footer>
-<section id="entrance"><button id="change">Change gate · E</button><button class="primary" id="open">Browse 3 exhibits</button></section>
+<section id="score" aria-label="Dance settings" hidden><label>Pose <input type="range" id="pose" min="0" max="530" value="0" step="1"></label><button id="together" aria-pressed="false">Together</button><button id="duet" aria-pressed="true">Melody</button></section>
+<section id="tide" hidden><button class="primary" id="awaken">Unfold</button><button id="cranes" aria-pressed="false">Cranes</button><button id="mute" aria-pressed="false">Mute</button></section>
+<section id="entrance"><button id="change">Change gate · E</button><button class="primary" id="open">Browse market</button>
+<label>Walk through <input id="cross" type="range" min="0" max="100" value="0"></label></section>
 <section id="items" aria-label="River market" hidden><button>Fruit Cart</button><button>Steam Tower</button><button>Spice Bins</button></section>
 <section><button id="turn">Rotate 45°</button><button id="closer" aria-label="Zoom in">＋</button><button id="farther" aria-label="Zoom out">−</button>
-<button class="primary" id="visit" hidden>Visit exhibit</button><button id="next" hidden>Next exhibit</button><button id="back" hidden>Back to gate · K</button></section>
+<button class="primary" id="visit" hidden>Visit exhibit</button><button id="next" hidden>Next exhibit</button><button id="back" hidden>Back to gate · K</button>
+<span id="demo" hidden><button id="roll" hidden>Roll cart</button><button id="steam" hidden>Vent steam</button><button id="scoop" hidden>Lift scoops</button></span>
+<label id="inspect" hidden>Hold frame <input id="moment" type="range" min="0" max="373" value="0" aria-label="Hold frame"><span id="stamp">0.00 s</span></label>
+<button id="rake" hidden title="Cycle soft, west and east light on this exhibit">Soft light</button></section>
 </footer>
 <div id="error" role="alert" hidden><p>Unable to draw Kunlun. Enable WebGL in a supported browser and retry.</p><button onclick="location.reload()">Reload</button></div>
+<script src="cranes.js"></script>
 <script src="renderer.js"></script>
 <script src="game.js"></script>
 </html>
