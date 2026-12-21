@@ -10,12 +10,23 @@
     uniform vec3 eye, right, up, forward;
     uniform vec2 lens;
     uniform float pass;
+    uniform vec2 steam;
     varying vec4 tint;
     uniform highp float bloom, wind, study;
     varying vec3 world;
     void main(){
       world=point;
       tint=pigment;
+      if(pass==5.){
+        // Each seam vents outwards before buoyancy carries the plume up.
+        float t=clamp((steam.x-point.z)/1.85,0.,1.);
+        float curl=point.z*5.+t*4.+point.x;
+        float a=point.x+.16*t*sin(curl);
+        float r=1.77+.53*(1.-exp(-8.*t))+.17*t*cos(curl);
+        world=vec3(r*cos(a)+.64*t*t,point.y+t*(.32+1.62*t),r*sin(a));
+        tint.a=.29*smoothstep(0.,.14,t)*(1.-smoothstep(.21,1.,t));
+        tint.r=.21+1.08*t;
+      }
       if(abs(pass)==1. && pigment.a<0.){
         float gust=sin(point.x*.64+point.z*.54-wind*2.);
         world.x+=point.y*point.y*(.046+.054*gust);
@@ -78,6 +89,7 @@
         }
         gl_Position=vec4(vec2(dot(d,right),dot(d,up))*lens,z*1.001-.4002,z);
         gl_PointSize=clamp(5.*lens.y*360./max(1.,z)*pigment.a,2.,180.);
+        if(pass==5.)gl_PointSize=clamp(tint.r*steam.y*lens.y/max(1.,z),1.,128.);
       }
     }`
   const fragment = `
@@ -147,6 +159,12 @@
         vec2 grid=vec2(atan(ray.x,ray.z),ray.y)*160.;
         col+=night*step(.985,hash(floor(grid)))*(1.-smoothstep(.0,.22,length(fract(grid)-.5)));
         if(ray.y<0.) col=mix(col,lake,.34+min(.58,h));
+      }else if(pass==5.){
+        vec2 p=2.*gl_PointCoord-1.;
+        float edge=max(0.,1.-dot(p,p));
+        vec3 vapor=mix(vec3(1.,.98,.91),vec3(.63,.77,.93),night);
+        gl_FragColor=vec4(vapor,tint.a*edge*edge);
+        return;
       }else if(pass==2.){
         float l=max(0.,1.-2.*length(gl_PointCoord-.5));
         gl_FragColor=vec4(tint.rgb,l*l*(.14+.55*night+.21*low));
@@ -608,13 +626,14 @@
       gl.bindBuffer(gl.ARRAY_BUFFER,buffers[i])
       gl.vertexAttribPointer(point,3,gl.FLOAT,false,28,0)
       gl.vertexAttribPointer(pigment,4,gl.FLOAT,false,28,12)
-      gl.drawArrays(i===1?gl.POINTS:gl.TRIANGLES,0,counts[i])
+      gl.drawArrays(i===1||i===5?gl.POINTS:gl.TRIANGLES,0,counts[i])
     }
     const b=uniform('bloom'),w=uniform('wind'),study=uniform('study')
     const beat=uniform('beat')
+    const vapor=uniform('steam')
     const contacts=uniform('contacts')
     let previous,mesh,lastPose,lastAnswer
-    return function render({view,facade,item,angle,hour,zoom,bloom=0,wind=0,dance=null,answer=reedScore.answer}){
+    return function render({view,facade,item,angle,hour,zoom,bloom=0,wind=0,dance=null,answer=reedScore.answer,steam=null}){
       const lotus=view==='lotus'
       if(lotus&&!buffers[3]){
         buffers[3]=gl.createBuffer()
@@ -666,6 +685,18 @@
       gl.blendFunc(gl.SRC_ALPHA,gl.ONE)
       gl.depthMask(false)
       draw(1,2)
+      if(market&&item===1&&steam!==null){
+        if(!buffers[5]){
+          const jets=[]
+          for(let j=0;j<6;j++)for(let k=0;k<12;k++)
+            jets.push(.45+j*PI/3,3.61+j%3,k*.134+j*.08,0,0,0,0)
+          buffers[5]=gl.createBuffer()
+          upload(5,new Float32Array(jets))
+        }
+        gl.uniform2f(vapor,steam,canvas.height*.5)
+        gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
+        draw(5,5)
+      }
       gl.depthMask(true)
       gl.disable(gl.BLEND)
       if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR) throw Error('WebGL drawing failed')
