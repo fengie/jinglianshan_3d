@@ -177,7 +177,9 @@
         col+=vec3(1.,.77,.42)*(.43*exp(-6.*sun)+.65*(1.-smoothstep(.058,.06,sun)));
         vec2 grid=vec2(atan(ray.x,ray.z),ray.y)*160.;
         col+=night*step(.985,hash(floor(grid)))*(1.-smoothstep(.0,.22,length(fract(grid)-.5)));
-        if(ray.y<0. && lakeFocus==0.) col=mix(col,lake,.34+min(.58,h));
+        #ifndef DISTANT
+        if(ray.y<0.) col=mix(col,lake,.34+min(.58,h));
+        #endif
       }else if(pass==5.){
         vec2 p=2.*gl_PointCoord-1.;
         float edge=max(0.,1.-dot(p,p));
@@ -201,18 +203,20 @@
         col+=tint.a*vec3(.17,.1,.025);
         float fog=smoothstep(23.,147.,d)+.38*smoothstep(36.,70.,d)*exp(-.16*max(0.,world.y));
         col=mix(col,mist,min(.95,fog)*(1.-.55*tint.a));
-        if(pass<0. && lakeFocus==0.){
+        #ifndef DISTANT
+        if(pass<0.){
           vec3 surface=mix(eye,vec3(world.x,-world.y,world.z),eye.y/(eye.y+world.y));
           float wave=sin(34.*surface.z+1.8*sin(surface.x*2.+surface.z*3.));
           float streak=hash(floor(surface.xz*vec2(.6,19.)));
           col=mix(col,lake,.48+.16*wave+.14*streak)+.18*step(.94,streak);
         }
+        #endif
       }
-      if(lakeFocus>0.){
+      #ifdef DISTANT
+      {
         // A single sheet under the reflected sky, roofs and mountain silhouettes.
         vec3 r=pass==0.?normalize(forward+right*world.x/lens.x+up*world.y/lens.y)
                         :normalize(vec3(world.x,world.y*sign(pass),world.z)-eye);
-        if(pass!=0. && world.y<0.) discard;
         if(r.y<0. && pass<=0.){
           float slope=-r.y;
           vec2 p=eye.xz+r.xz*(eye.y/slope);
@@ -229,6 +233,7 @@
         float farBank=pass==0.?1.:smoothstep(76.,138.,distance(eye,world));
         col=mix(col,mist,farBank*(1.-smoothstep(0.,.21,abs(r.y))));
       }
+      #else
       if(study>0.){
         vec3 ray=normalize(world-eye);
         if(pass==0.) ray=normalize(forward+right*world.x/lens.x+up*world.y/lens.y);
@@ -266,6 +271,7 @@
         col*=1.-.32*smoothstep(.2,.9,length(ray.xy));
         col+=.015*(hash(gl_FragCoord.xy)-.5);
       }
+      #endif
       gl_FragColor=vec4(col,1.);
     }`
 
@@ -275,6 +281,8 @@
     let seed=7319
     function random(){seed=seed*16807%2147483647; return seed/2147483647}
     function push(buffer,p,c,k,e){
+      // Trim the submerged hoop at assembly so the shared shader can keep early depth tests.
+      if(view==='lake' && p[1]<0)p=[p[0],0,p[2]]
       buffer.push(...p,(c>>16)*k/255,((c>>8)&255)*k/255,(c&255)*k/255,e)
     }
     function face(a,b,c,d,color,e=0){
@@ -653,27 +661,38 @@
   window.makeScene=function(canvas){
     const gl=canvas.getContext('webgl',{alpha:false,antialias:true,preserveDrawingBuffer:true})
     if(!gl) throw Error('WebGL unavailable')
-    const program=gl.createProgram()
-    function compile(type,source){
-      const shader=gl.createShader(type)
-      gl.shaderSource(shader,source)
-      gl.compileShader(shader)
-      if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
-      gl.attachShader(program,shader)
-      gl.deleteShader(shader)
+    function pipeline(prefix){
+      const program=gl.createProgram()
+      function compile(type,source){
+        const shader=gl.createShader(type)
+        gl.shaderSource(shader,source)
+        gl.compileShader(shader)
+        if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
+        gl.attachShader(program,shader)
+        gl.deleteShader(shader)
+      }
+      compile(gl.VERTEX_SHADER,vertex)
+      compile(gl.FRAGMENT_SHADER,prefix+fragment)
+      gl.linkProgram(program)
+      if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
+      const uniform=name=>gl.getUniformLocation(program,name)
+      const eye=uniform('eye'),right=uniform('right'),up=uniform('up'),forward=uniform('forward')
+      const lens=uniform('lens'),pass=uniform('pass'),night=uniform('night')
+      const twilight=uniform('twilight')
+      const point=gl.getAttribLocation(program,'point'), pigment=gl.getAttribLocation(program,'pigment')
+      gl.enableVertexAttribArray(point)
+      gl.enableVertexAttribArray(pigment)
+      const b=uniform('bloom'),w=uniform('wind'),study=uniform('study')
+      const lakeFocus=uniform('lakeFocus')
+      const beat=uniform('beat')
+      const vapor=uniform('steam')
+      const lift=uniform('scoop'),travel=uniform('travel')
+      const contacts=uniform('contacts')
+      const displayLight=uniform('displayLight')
+      return {program,point,pigment,eye,right,up,forward,lens,pass,night,twilight,b,w,study,lakeFocus,beat,vapor,lift,travel,contacts,displayLight}
     }
-    compile(gl.VERTEX_SHADER,vertex)
-    compile(gl.FRAGMENT_SHADER,fragment)
-    gl.linkProgram(program)
-    if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
-    gl.useProgram(program)
-    const uniform=name=>gl.getUniformLocation(program,name)
-    const eye=uniform('eye'),right=uniform('right'),up=uniform('up'),forward=uniform('forward')
-    const lens=uniform('lens'),pass=uniform('pass'),night=uniform('night')
-    const twilight=uniform('twilight')
-    const point=gl.getAttribLocation(program,'point'), pigment=gl.getAttribLocation(program,'pigment')
-    gl.enableVertexAttribArray(point)
-    gl.enableVertexAttribArray(pigment)
+    const shared=pipeline('')
+    let distant
     const buffers=[gl.createBuffer(),gl.createBuffer(),gl.createBuffer()]
     const counts=[]
     function upload(i,array){
@@ -682,22 +701,18 @@
       counts[i]=array.length/7
     }
     upload(2,new Float32Array([-1,-1,0,0,0,0,0, 3,-1,0,0,0,0,0, -1,3,0,0,0,0,0]))
-    function draw(i,mode){
-      gl.uniform1f(pass,mode)
-      gl.bindBuffer(gl.ARRAY_BUFFER,buffers[i])
-      gl.vertexAttribPointer(point,3,gl.FLOAT,false,28,0)
-      gl.vertexAttribPointer(pigment,4,gl.FLOAT,false,28,12)
-      gl.drawArrays(i===1||i===5?gl.POINTS:gl.TRIANGLES,0,counts[i])
-    }
-    const b=uniform('bloom'),w=uniform('wind'),study=uniform('study')
-    const lakeFocus=uniform('lakeFocus')
-    const beat=uniform('beat')
-    const vapor=uniform('steam')
-    const lift=uniform('scoop'),travel=uniform('travel')
-    const contacts=uniform('contacts')
-    const displayLight=uniform('displayLight')
     let previous,mesh,lastPose,lastAnswer
     return function render({view,facade,item,angle,hour,zoom,cross=0,bloom=0,wind=0,dance=null,answer=reedScore.answer,steam=null,scoop=0,roll=0}){
+      const {program,point,pigment,eye,right,up,forward,lens,pass,night,twilight,b,w,study,lakeFocus,beat,vapor,lift,travel,contacts,displayLight}=
+        view==='lake'?(distant??=pipeline('#define DISTANT\n')):shared
+      gl.useProgram(program)
+      function draw(i,mode){
+        gl.uniform1f(pass,mode)
+        gl.bindBuffer(gl.ARRAY_BUFFER,buffers[i])
+        gl.vertexAttribPointer(point,3,gl.FLOAT,false,28,0)
+        gl.vertexAttribPointer(pigment,4,gl.FLOAT,false,28,12)
+        gl.drawArrays(i===1||i===5?gl.POINTS:gl.TRIANGLES,0,counts[i])
+      }
       gl.uniform1f(travel,distanceAt(roll))
       gl.uniform1f(lift,scoop)
       const lotus=view==='lotus'
