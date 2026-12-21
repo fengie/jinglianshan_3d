@@ -206,7 +206,8 @@
       gl_FragColor=vec4(col,1.);
     }`
 
-  function model(view,facade,item){
+  const stalls=[[-10,-3.6],[0,0],[10,-3.6]]
+  function model(view,facade){
     const mesh=[], lights=[]
     let seed=7319
     function random(){seed=seed*16807%2147483647; return seed/2147483647}
@@ -455,9 +456,7 @@
         for(let i=-8;i<=8;i++)box(i*.62,9.18,0,.36,.7,4.2,fire,.67)
         roof(0,9.8,0,7.2,3.68,2.16,true)
       }else{
-        market(0,0,item)
-        market(-7,-3.6,(item+2)%3)
-        market(7,-3.6,(item+1)%3)
+        stalls.forEach(([x,z],id)=>market(x,z,id))
       }
     }
     function market(x,z,id){
@@ -613,17 +612,19 @@
       gl.uniform1f(b,birds?0:bloom)
       gl.uniform1f(w,birds?dance*.63:wind)
       gl.uniform1f(study,lotus?1:0)
-      const key=lotus||view==='lake'?view:view+(view==='gate'?facade:item)
+      const key=view==='gate'?view+facade:view
       if(previous!==key){
-        model(view,facade,item).forEach((array,i)=>upload(i,array))
+        model(view,facade).forEach((array,i)=>upload(i,array))
         previous=key
       }
       const aspect=canvas.width/canvas.height
-      const [focus,distance,pitch]=lotus?[2.52,12.7,.092]:view==='gate'?[5.7,23,.103]:view==='lake'?[11.8,55,.12]:[3.14,15,.33]
+      const market=view==='exhibit'
+      const [x,z]=market?stalls[item]:[0,lotus?24:0]
+      const [focus,distance,pitch]=lotus?[2.52,12.7,.092]:view==='gate'?[5.7,23,.103]:view==='lake'?[11.8,55,.12]:[3.14,8,.33]
       const a=angle*PI/180, c=cos(a), s=sin(a), u=sin(pitch), v=cos(pitch)
-      const f=(lotus?1.78:2.25)*Math.min(1,aspect/1.42)*zoom
+      const f=(lotus?1.78:market?1.2:2.25)*Math.min(1,aspect/1.42)*zoom
       gl.viewport(0,0,canvas.width,canvas.height)
-      gl.uniform3f(eye,s*v*distance,focus+u*distance,c*v*distance+(lotus?24:0))
+      gl.uniform3f(eye,x+s*v*distance,focus+u*distance,z+c*v*distance)
       gl.uniform3f(right,c,0,-s)
       gl.uniform3f(up,-s*u,v,-c*u)
       gl.uniform3f(forward,-s*v,-u,-c*v)

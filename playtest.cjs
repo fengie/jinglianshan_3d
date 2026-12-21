@@ -17,6 +17,15 @@ const url=pathToFileURL(file).href;
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     page.on('request',r=>{if(r.url()!==url)errors.push('external request')});
+    await page.addInitScript(()=>{
+      const gl=WebGLRenderingContext.prototype;
+      const upload=gl.bufferData;
+      window.meshUploads=0;
+      gl.bufferData=function(...args){
+        if(args[0]===this.ARRAY_BUFFER)window.meshUploads++;
+        return upload.apply(this,args);
+      };
+    });
     await page.goto(url);
     const click=id=>page.locator('#'+id).click({timeout:4000});
     const title=()=>page.locator('#title').innerText();
@@ -76,7 +85,12 @@ const url=pathToFileURL(file).href;
     await page.keyboard.press('e');
     const facade=await title();
     assert.notEqual(await picture(),initial);
-    await click('browse');await page.getByRole('button',{name:'Steam Tower'}).click();
+    await click('browse');
+    const uploads=()=>page.evaluate(()=>window.meshUploads);
+    const baseline=await uploads();
+    assert(baseline>0);
+    await page.getByRole('button',{name:'Steam Tower'}).click();
+    assert.equal(await uploads(),baseline,'Preview rebuilt the market');
     const before=await picture();
     await click('turn');assert.notEqual(await picture(),before);
     const day=await picture();
@@ -116,9 +130,16 @@ const url=pathToFileURL(file).href;
     assert.deepEqual(await sweep(),dusk,'Restoring dusk must recover every angle');
     await click('visit');
     const selected=await picture();
-    await click('next');assert.equal(await title(),'Spice Bins');
-    await click('next');assert.equal(await title(),'Fruit Cart');
+    assert.equal(await uploads(),baseline,'Visit rebuilt the market');
+    const stops=new Set([selected]);
+    for(const name of ['Spice Bins','Fruit Cart']){
+      await click('next');assert.equal(await title(),name);
+      stops.add(await picture());
+      assert.equal(await uploads(),baseline,'Changing focus rebuilt the market');
+    }
+    assert.equal(stops.size,3);
     await click('next');assert.equal(await picture(),selected);
+    assert.equal(await uploads(),baseline);
     await click('lake');assert.notEqual(await picture(),selected);
     await page.keyboard.press('k');assert.equal(await title(),facade);
     await click('open');await click('visit');assert.equal(await picture(),selected);
