@@ -67,6 +67,7 @@ else {
   let context,voice,muted=false,opened=false,flowerHour=0;
   let bloom=0,wind=0,origin=0,began=null;
   let cranes=false, dance=0, playing=null, generation=0, reedBuffer, duet=true;
+  let answer=reedScore.answer;
   function showPose(time){
     dance=time;
     $('pose').value=Math.round(time*100);
@@ -129,7 +130,13 @@ else {
       }
       const when=context.currentTime+.008;
       const offset=cranes?(performance.now()-playing)/1000+.008:0;
-      for(const src of mix.sources){src.start(when,offset);mix.started.add(src)}
+      // Advance only the partner's two stems. Keep the same recordings and clock.
+      for(const [i,src] of mix.sources.entries()){
+        const at=offset+(i%2?reedScore.answer-answer:0);
+        if(at>=src.buffer.duration)continue;
+        src.start(when,at);
+        mix.started.add(src);
+      }
     }catch{silence(); $('mute').textContent='Audio unavailable'; }
   }
   function unfurl(){
@@ -168,7 +175,7 @@ else {
         wind=bloom*3.5;
         if(t===1)began=null;
       }
-      render({...s,angle,hour,dance:lotus&&cranes?dance:null,bloom:lotus?bloom:0,wind:lotus?wind:0,zoom:s.zoom*framing});
+      render({...s,angle,hour,answer,dance:lotus&&cranes?dance:null,bloom:lotus?bloom:0,wind:lotus?wind:0,zoom:s.zoom*framing});
       if(lotus&&(began!==null||playing!==null))frame=requestAnimationFrame(draw);
       $('region').textContent=['Kunlun',names[hours.indexOf(hour)],Math.round(angle)+'°'].join('  ·  ');
     }catch{fail()}
@@ -191,6 +198,13 @@ else {
         play();
         showPose(dance);
       }
+      if(!frame)frame=requestAnimationFrame(draw);
+      return;
+    }
+    if(s.view==='lotus'&&cranes&&action==='together'){
+      answer=answer===0?reedScore.answer:0;
+      $('together').setAttribute('aria-pressed',String(answer===0));
+      if(playing!==null)play();
       if(!frame)frame=requestAnimationFrame(draw);
       return;
     }
@@ -219,7 +233,7 @@ else {
     $('cranes').textContent=cranes?'Lotus':'Cranes';
     $('cranes').setAttribute('aria-pressed',String(cranes));
     $('pose').setAttribute('aria-label','Dance timeline');
-    $('score').hidden=$('duet').hidden=!cranes;
+    $('score').hidden=$('duet').hidden=$('together').hidden=!cranes;
     if(cranes&&voice&&(action==='turn'||action==='drag'))
       voice.pans.forEach((node,i)=>node.pan.setTargetAtTime(reedPan(i%2,s.orbit),context.currentTime,.025));
     if(!frame) frame=requestAnimationFrame(draw);
@@ -231,7 +245,7 @@ else {
     $('items').hidden=$('visit').hidden=!s.browsing;
     $('next').hidden=s.view!=='exhibit'||s.browsing;
     $('title').textContent=lotus?(cranes?'Reed dance':'Lotus tide'):gate?(s.facade?'Gallery':'Portal'):lake?'Moon Gate Lake':exhibits[s.item];
-    $('detail').textContent=lotus?(cranes?'Drag to orbit. Slide Pose to study each wingbeat.':'Drag to orbit. Unfold the flowers to hear their strings.'):gate?'Change the entrance or explore the river market.':lake?'Return to the gate to revisit your selection.':
+    $('detail').textContent=lotus?(cranes?'Slide Pose to study a wingbeat. Choose Together to match the landings.':'Drag to orbit. Unfold the flowers to hear their strings.'):gate?'Change the entrance or explore the river market.':lake?'Return to the gate to revisit your selection.':
       (s.browsing?'River market · Preview ':'River market · Exhibit ')+(s.item+1)+' of 3';
     $('light').textContent=names[hours.indexOf(nextHour(lotus?flowerHour:s.hour))];
     Array.from($('items').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===s.item)));

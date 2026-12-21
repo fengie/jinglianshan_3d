@@ -76,6 +76,13 @@ for(const angle of [0,45,90,180,270])for(const side of [0,1]){
 assert(reedPan(0,0)<0 && reedPan(1,0)>0);
 for(const rate of [44100,48000]){
   const [a,b]=reedPair(rate),[c,d]=breathPair(rate);
+  const skip=Math.round(rate*reedScore.answer);
+  const [lead,partner]=reedPair(rate,0),[song,response]=breathPair(rate,0);
+  assert.deepEqual(lead,a);
+  assert.deepEqual(song,c);
+  assert.deepEqual(partner.subarray(0,b.length-skip),b.subarray(skip));
+  assert.deepEqual(response.subarray(0,d.length-skip),d.subarray(skip));
+  assert(a.every((v,i)=>Math.abs(v)+Math.abs(partner[i])+Math.abs(c[i])+Math.abs(response[i])<1));
   assert(c.some(v=>Math.abs(v)>.06) && d.some(v=>Math.abs(v)>.06));
   assert(d.subarray(0,Math.floor(rate*.9)).every(v=>v===0));
   assert.equal(a.length,c.length);

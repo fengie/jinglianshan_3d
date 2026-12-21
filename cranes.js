@@ -8,7 +8,7 @@ function reedPan(i,degrees){
   const a=degrees*Math.PI/180,[x,z]=perches[i];
   return (Math.cos(a)*x-Math.sin(a)*(z-24))*.24;
 }
-function reedPair(rate){
+function reedPair(rate,answer=reedScore.answer){
   const tracks=[];
   let pcm;
   let seed=913;
@@ -23,9 +23,9 @@ function reedPair(rate){
       pcm[i+offset]+=signal(t)*Math.min(1,(length-t)*90);
     }
   }
-  for(const delay of [0,reedScore.answer]){
+  for(const [side,delay] of [0,answer].entries()){
     tracks.push(pcm=new Float32Array(Math.ceil(rate*reedScore.duration)));
-    const pitch=delay?1.25:1;
+    const pitch=side?1.25:1;
     for(const [at,duration,gain] of [[.93,.69,.07],[1.55,.56,.19],[2.2,.5,.11],[3.04,.79,.068]]){
       let low=0,air=0;
       event(delay+at,duration,t=>{
@@ -51,15 +51,15 @@ function reedSound(rate){
   return a.map((v,i)=>v+b[i]);
 }
 // Split the lotus intervals between two breaths. Leave space around each splash.
-function breathPair(rate){
+function breathPair(rate,answer=reedScore.answer){
   const parts=[[[.08,.54,0],[.59,.76,7],[1.36,.93,9],[3.79,1.38,0]],
-               [[.91,.43,7],[1.39,.69,14],[2.15,.76,16],[3.62,1.25,7]]];
+               [[.08,.43,7],[.56,.69,14],[1.32,.76,16],[2.79,1.25,7]]];
   return parts.map((phrase,side)=>{
     const pcm=new Float32Array(Math.ceil(rate*reedScore.duration));
     let seed=2387+side,air=0;
     for(const [at,length,step] of phrase){
       let phase=0;
-      const f=196*2**(step/12), start=Math.round(rate*at);
+      const f=196*2**(step/12), start=Math.round(rate*(at+(side?answer:0)));
       for(let i=0;i<length*rate;i++){
         const t=i/rate,q=t/length;
         const pressure=(1-Math.exp(-22*t))*Math.sin(Math.PI*q)**.62;
@@ -75,7 +75,7 @@ function breathPair(rate){
     return pcm;
   });
 }
-function craneDance(seconds, data=new Float32Array(113568)) {
+function craneDance(seconds, data=new Float32Array(113568), answer=reedScore.answer) {
   const {sin,cos,PI,sqrt,hypot}=Math;
   let index=0;
   const add=(a,b,t=1)=>[a[0]+t*b[0],a[1]+t*b[1],a[2]+t*b[2]];
@@ -195,7 +195,7 @@ function craneDance(seconds, data=new Float32Array(113568)) {
     }
   }
   bird(...perches[0],1,.98,seconds);
-  bird(...perches[1],.84,PI-.88,seconds-reedScore.answer);
+  bird(...perches[1],.84,PI-.88,seconds-answer);
   if(index!==data.length)throw Error('Crane topology changed');
   return data;
 }

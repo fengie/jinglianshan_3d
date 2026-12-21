@@ -590,9 +590,9 @@
     }
     const b=uniform('bloom'),w=uniform('wind'),study=uniform('study')
     const beat=uniform('beat')
-    gl.uniform2f(uniform('contacts'),reedScore.land,reedScore.land+reedScore.answer)
-    let previous,mesh,lastPose
-    return function render({view,facade,item,angle,hour,zoom,bloom=0,wind=0,dance=null}){
+    const contacts=uniform('contacts')
+    let previous,mesh,lastPose,lastAnswer
+    return function render({view,facade,item,angle,hour,zoom,bloom=0,wind=0,dance=null,answer=reedScore.answer}){
       const lotus=view==='lotus'
       if(lotus&&!buffers[3]){
         buffers[3]=gl.createBuffer()
@@ -600,9 +600,11 @@
       }
       const birds=lotus&&dance!==null
       gl.uniform1f(beat,birds?dance:-1)
-      if(birds&&dance!==lastPose){
+      if(birds&&(dance!==lastPose||answer!==lastAnswer)){
+        gl.uniform2f(contacts,reedScore.land,reedScore.land+answer)
         buffers[4]??=gl.createBuffer()
-        mesh=craneDance(dance,mesh)
+        mesh=craneDance(dance,mesh,answer)
+        lastAnswer=answer
         lastPose=dance
         gl.bindBuffer(gl.ARRAY_BUFFER,buffers[4])
         gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.DYNAMIC_DRAW)
