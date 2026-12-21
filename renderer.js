@@ -117,6 +117,7 @@
     uniform vec3 eye, right, up, forward;
     uniform vec2 lens;
     uniform float pass, night;
+    uniform vec3 displayLight;
     uniform vec2 twilight;
     float hash(vec2 p){return fract(sin(dot(p,vec2(43.941,17.31)))*1328.51);}
     float noise(vec2 uv){
@@ -189,6 +190,11 @@
       }else{
         float d=distance(eye,world);
         col=mix(tint.rgb,tint.rgb*vec3(.26,.39,.61),night*(1.-tint.a));
+        if(displayLight.y>0.){
+          vec3 d=world-displayLight;
+          float pool=1.-smoothstep(2.,32.,dot(d,d));
+          col+=tint.rgb*vec3(.89,.55,.23)*pool*(1.-tint.a);
+        }
         col*=mix(vec3(1.),vec3(1.09,.77,.63),twilight.x*(1.-tint.a));
         col*=mix(vec3(1.),vec3(.93,.88,.98),twilight.y*(1.-tint.a));
         col+=tint.a*vec3(.17,.1,.025);
@@ -704,6 +710,7 @@
     const vapor=uniform('steam')
     const lift=uniform('scoop'),travel=uniform('travel')
     const contacts=uniform('contacts')
+    const displayLight=uniform('displayLight')
     let previous,mesh,lastPose,lastAnswer
     return function render({view,facade,item,angle,hour,zoom,cross=0,bloom=0,wind=0,dance=null,answer=reedScore.answer,steam=null,scoop=0,roll=0}){
       gl.uniform1f(travel,distanceAt(roll))
@@ -751,6 +758,7 @@
       gl.uniform3f(forward,-s*v,-u,-c*v)
       gl.uniform2f(lens,f/aspect,f)
       gl.uniform1f(night,hour===0?1:0)
+      gl.uniform3f(displayLight,x,market&&hour===0?3.25:0,z)
       gl.uniform2f(twilight,hour===17.55?1:0,hour===6.42?1:0)
       gl.clear(gl.DEPTH_BUFFER_BIT)
       gl.disable(gl.DEPTH_TEST)
