@@ -296,7 +296,7 @@ else {
     $('detail').textContent=lotus?(cranes?'Together matches the landings. Turn Melody off to hear just wings and water.':'Drag to orbit. Unfold the flowers to hear their strings.'):gate?'Visit the river market or find the cranes in Lotus tide.':lake?'Return to the gate to revisit your selection.':
       (s.browsing?'Preview ':'Exhibit ')+(s.item+1)+' of '+exhibits.length+' · '+
       captions[s.item][s.browsing?0:1];
-    $('light').textContent=names[hours.indexOf(nextHour(lotus?flowerHour:s.hour))];
+    $('light').textContent='Set '+names[hours.indexOf(nextHour(lotus?flowerHour:s.hour))].toLowerCase();
     Array.from($('items').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===s.item)));
     if(gate&&s.cross){
       $('title').textContent=s.cross<.54?'Approach':s.cross<.84?'Threshold':'Inner court';

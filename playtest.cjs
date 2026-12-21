@@ -210,8 +210,10 @@ async function compareMix(browser){
     await click('turn');assert.notEqual(await picture(),before);
     const day=await picture();
     const phases=new Set([day]);
+    const light=page.locator('#light'), lightBox=await light.boundingBox();
     for(const phase of ['Dusk','Night','Dawn','Noon']){
-      assert.equal(await page.locator('#light').innerText(),phase);
+      assert.equal(await light.innerText(),'Set '+phase.toLowerCase());
+      assert.deepEqual(await light.boundingBox(),lightBox);
       await page.keyboard.press('t');
       const image=await picture();
       assert.equal((await page.locator('#region').innerText()).split('·')[1].trim(),phase.toUpperCase());
