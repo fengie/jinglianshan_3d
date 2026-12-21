@@ -271,7 +271,7 @@ else {
     $('cranes').textContent=cranes?'Lotus':'Cranes';
     $('cranes').setAttribute('aria-pressed',String(cranes));
     $('pose').setAttribute('aria-label','Dance timeline');
-    $('score').hidden=$('duet').hidden=$('together').hidden=!cranes;
+    $('score').hidden=!cranes;
     if(cranes&&voice&&(action==='turn'||action==='drag'))
       voice.pans.forEach((node,i)=>node.pan.setTargetAtTime(reedPan(i%2,s.orbit),context.currentTime,.025));
     if(!frame) frame=requestAnimationFrame(draw);
