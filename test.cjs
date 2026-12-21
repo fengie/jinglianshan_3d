@@ -90,3 +90,25 @@ for(const rate of [44100,48000]){
   assert(c.at(-1)===0 && d.at(-1)===0);
   if(rate===48000)assert.equal(4*a.byteLength<4*1024*1024,true);
 }
+
+// Compare the export against a separately timed performance at every sample.
+const {listen}=require('./listen.cjs');
+assert.throws(()=>listen('other'),/Choose/);
+for(const mode of ['answer','together']){
+  const wav=listen(mode), reverse=listen(mode,180);
+  const delay=mode==='answer'?reedScore.answer:0;
+  const [f,g]=reedPair(48000,delay),[h,k]=breathPair(48000,delay);
+  assert.equal(wav.length,44+4*f.length);
+  assert.equal(wav.readUInt32LE(40),wav.length-44);
+  assert.equal(wav.readUInt32LE(24),48000);
+  assert.equal(wav.readUInt16LE(22),2);
+  const [a,b]=[0,1].map(side=>(1+reedPan(side,0))*Math.PI/4);
+  for(let i=0;i<f.length;i++){
+    for(const [channel,gain] of [Math.cos,Math.sin].entries()){
+      const actual=wav.readInt16LE(44+i*4+channel*2);
+      const expected=(f[i]+h[i])*gain(a)+(g[i]+k[i])*gain(b);
+      assert(Math.abs(actual/32767-expected)<=.5/32767);
+      assert.equal(actual,reverse.readInt16LE(44+i*4+(1-channel)*2));
+    }
+  }
+}

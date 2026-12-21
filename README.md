@@ -8,6 +8,12 @@ The light button names the next setting. The scene label shows the current one. 
 
 This is a small second interpretation of the Kunlun gallery. It tests whether the same choices survive different engines. It deliberately omits free movement, multiplayer, persistence and the rest of the catalogue. The scenery is original procedural geometry. The display redraws on input and resize, with a 1.6 million pixel ceiling.
 
+## Listen to Reed dance
+
+In this source build choose Lotus tide, Cranes, then Dance. Leave Duet on. Replay with Together to hear the two landings coincide. Drag halfway around the birds to exchange their places in the stereo field.
+
+For a listening comparison, run `node PATH/listen.cjs answer` and `node PATH/listen.cjs together` from an empty folder, replacing PATH with the checkout directory. Play `answer.wav` and `together.wav` at the same volume. The second bird enters 0.83 seconds earlier in the second take. Both use the opening camera, full duet and same gain. These 48 kHz stereo files render the score directly. Check device startup, live switching and synchronization separately in the gallery. Existing files are preserved.
+
 ## Reproduce
 
 From a clean checkout use Node 22 and Python 3.11 or later. Run `python -B verify.py`, `node test.cjs`, then `npm ci --ignore-scripts` and `npx --no-install playwright install chromium`. From an empty output directory run `python -B PATH/package.py` and `node PATH/playtest.cjs Jinglianshan3D.html REVISION` with the checkout path and exact Git revision. The release workflow verifies the downloaded bytes. Browser checks cover input, image changes, detour recovery, narrow layout and a simulated graphics loss. They cannot establish artistic quality or performance on a player device.
