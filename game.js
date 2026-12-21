@@ -211,7 +211,8 @@ else {
       if(!s.cross||!value)s.orbit=0;
       s.cross=value/100;
     }
-    if(['back','gate','open','browse','lake','lotus'].includes(action)){
+    if(action==='change'&&s.cross)step(s,'gate');
+    if(['back','gate','open','browse','lake','lotus','change'].includes(action)){
       s.cross=0;
       $('cross').value=0;
     }
@@ -289,8 +290,8 @@ else {
     $('light').textContent=names[hours.indexOf(nextHour(lotus?flowerHour:s.hour))];
     Array.from($('items').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===s.item)));
     if(gate&&s.cross){
-      $('title').textContent=s.cross<.45?'Approach':s.cross<.72?'Threshold':'Inner court';
-      $('detail').textContent='Drag to look around. Press K to return to the gate.';
+      $('title').textContent=s.cross<.54?'Approach':s.cross<.84?'Threshold':'Inner court';
+      $('detail').textContent='Drag to look around. Choose Gate to return.';
     }
     for(const id of ['gate','lake','lotus','browse']) $(id).setAttribute('aria-pressed',String(id==='browse'?s.browsing:id===s.view));
     if(action==='open'||action==='browse') $('items').children[s.item].focus();
