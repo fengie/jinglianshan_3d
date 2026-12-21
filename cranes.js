@@ -2,8 +2,15 @@
 'use strict';
 // One timeline drives the jump, feather sweep, reflected wake and contact sound.
 const reedScore={takeoff:1.46,land:2.64,answer:.83,duration:5.3};
-function reedSound(rate){
-  const pcm=new Float32Array(Math.ceil(rate*reedScore.duration));
+const perches=[[-2.49,25],[2.64,22]];
+// Project onto the same camera-right vector as the water study.
+function reedPan(i,degrees){
+  const a=degrees*Math.PI/180,[x,z]=perches[i];
+  return (Math.cos(a)*x-Math.sin(a)*(z-24))*.24;
+}
+function reedPair(rate){
+  const tracks=[];
+  let pcm;
   let seed=913;
   function noise(){
     seed=seed*16807%2147483647;
@@ -17,6 +24,7 @@ function reedSound(rate){
     }
   }
   for(const delay of [0,reedScore.answer]){
+    tracks.push(pcm=new Float32Array(Math.ceil(rate*reedScore.duration)));
     const pitch=delay?1.25:1;
     for(const [at,duration,gain] of [[.93,.69,.07],[1.55,.56,.19],[2.2,.5,.11],[3.04,.79,.068]]){
       let low=0,air=0;
@@ -36,7 +44,36 @@ function reedSound(rate){
     event(delay+reedScore.land,1.5,t=>.097*Math.min(1,190*t)*Math.exp(-3.4*t)*
       (Math.sin(2*Math.PI*392*pitch*t)+.32*Math.sin(2*Math.PI*783*pitch*t)));
   }
-  return pcm;
+  return tracks;
+}
+function reedSound(rate){
+  const [a,b]=reedPair(rate);
+  return a.map((v,i)=>v+b[i]);
+}
+// Split the lotus intervals between two breaths. Leave space around each splash.
+function breathPair(rate){
+  const parts=[[[.08,.54,0],[.59,.76,7],[1.36,.93,9],[3.79,1.38,0]],
+               [[.91,.43,7],[1.39,.69,14],[2.15,.76,16],[3.62,1.25,7]]];
+  return parts.map((phrase,side)=>{
+    const pcm=new Float32Array(Math.ceil(rate*reedScore.duration));
+    let seed=2387+side,air=0;
+    for(const [at,length,step] of phrase){
+      let phase=0;
+      const f=196*2**(step/12), start=Math.round(rate*at);
+      for(let i=0;i<length*rate;i++){
+        const t=i/rate,q=t/length;
+        const pressure=(1-Math.exp(-22*t))*Math.sin(Math.PI*q)**.62;
+        seed=seed*16807%2147483647;
+        const turbulence=seed/1073741824-1;
+        air+=(turbulence-air)*Math.min(1,7300/rate);
+        const scoop=(side?.039:.075)*Math.exp(-27*t);
+        phase+=2*Math.PI*f/rate*(1-scoop+.004*q*Math.sin(31*t)+.002*air);
+        const body=Math.sin(phase)+(.09+.23*side)*Math.sin(phase*2)+.15*pressure*Math.sin(phase*3);
+        pcm[start+i]+=(side?.083:.113)*pressure*(body+.24*air);
+      }
+    }
+    return pcm;
+  });
 }
 function craneDance(seconds, data=new Float32Array(113568)) {
   const {sin,cos,PI,sqrt,hypot}=Math;
@@ -157,9 +194,9 @@ function craneDance(seconds, data=new Float32Array(113568)) {
       }
     }
   }
-  bird(-2.49,25,1,.98,seconds);
-  bird(2.64,22,.84,PI-.88,seconds-reedScore.answer);
+  bird(...perches[0],1,.98,seconds);
+  bird(...perches[1],.84,PI-.88,seconds-reedScore.answer);
   if(index!==data.length)throw Error('Crane topology changed');
   return data;
 }
-if(typeof module!=='undefined')module.exports={craneDance,reedSound,reedScore};
+if(typeof module!=='undefined')module.exports={craneDance,reedSound,reedScore,reedPair,breathPair,reedPan};

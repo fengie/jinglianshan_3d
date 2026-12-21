@@ -64,3 +64,22 @@ for(const view of ['lotus','lake','gate']){
     assert.deepEqual(model(view,0,2),[solid,lights]);
   }
 }
+
+// The two birds must trade sides at a half turn. The dry mix and both
+// musical parts must stay safe even when folded into a single speaker.
+const {reedPair,breathPair,reedPan}=require('./cranes.js');
+for(const angle of [0,45,90,180,270])for(const side of [0,1]){
+  const pan=reedPan(side,angle);
+  assert(Math.abs(pan)<1);
+  assert(Math.abs(pan+reedPan(side,angle+180))<1e-6);
+}
+assert(reedPan(0,0)<0 && reedPan(1,0)>0);
+for(const rate of [44100,48000]){
+  const [a,b]=reedPair(rate),[c,d]=breathPair(rate);
+  assert(c.some(v=>Math.abs(v)>.06) && d.some(v=>Math.abs(v)>.06));
+  assert(d.subarray(0,Math.floor(rate*.9)).every(v=>v===0));
+  assert.equal(a.length,c.length);
+  assert(c.every((v,i)=>Math.abs(v)+Math.abs(d[i])+Math.abs(a[i])+Math.abs(b[i])<1));
+  assert(c.at(-1)===0 && d.at(-1)===0);
+  if(rate===48000)assert.equal(4*a.byteLength<4*1024*1024,true);
+}

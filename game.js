@@ -66,7 +66,7 @@ else {
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   let context,voice,muted=false,opened=false,flowerHour=0;
   let bloom=0,wind=0,origin=0,began=null;
-  let cranes=false, dance=0, playing=null, generation=0, reedBuffer;
+  let cranes=false, dance=0, playing=null, generation=0, reedBuffer, duet=true;
   function showPose(time){
     dance=time;
     $('pose').value=Math.round(time*100);
@@ -82,7 +82,14 @@ else {
   };
   function silence(){
     generation++;
-    if(voice){voice.stop();voice.disconnect();voice=null}
+    if(voice){
+      for(const src of voice.sources){
+        if(voice.started.has(src))src.stop();
+        src.disconnect();
+      }
+      for(const node of [...voice.nodes,...voice.pans])node.disconnect();
+      voice=null;
+    }
   }
   async function play(){
     silence();
@@ -92,14 +99,38 @@ else {
       context??=new AudioContext();
       if(context.state!=='running')await context.resume();
       if(generation!==token||muted||s.view!=='lotus'||voice||document.hidden||(cranes&&playing===null))return;
-      const audio=cranes?(reedBuffer??=reedSound(context.sampleRate)):stringPhrase(context.sampleRate,!opened);
-      const buf=context.createBuffer(1,audio.length,context.sampleRate);
-      buf.copyToChannel(audio,0);
-      voice=context.createBufferSource();
-      voice.buffer=buf;
-      voice.connect(context.destination);
-      voice.start(0,cranes?(performance.now()-playing)/1000:0);
-    }catch{ $('mute').textContent='Audio unavailable'; }
+      function buffer(pcm){
+        const buf=context.createBuffer(1,pcm.length,context.sampleRate);
+        buf.copyToChannel(pcm,0);
+        return buf;
+      }
+      const rate=context.sampleRate;
+      const tracks=cranes?(reedBuffer??=[...reedPair(rate),...breathPair(rate)].map(buffer)):
+        [buffer(stringPhrase(rate,!opened))];
+      const mix=voice={sources:[],nodes:[],pans:[],started:new Set()};
+      for(const [i,track] of tracks.entries()){
+        const src=context.createBufferSource();
+        mix.sources.push(src);
+        src.buffer=track;
+        let out=src;
+        if(i>=2){
+          const gain=context.createGain();
+          mix.nodes.push(gain);
+          gain.gain.value=Number(duet);
+          out=out.connect(gain);
+        }
+        if(cranes&&context.createStereoPanner){
+          const pan=context.createStereoPanner();
+          mix.pans.push(pan);
+          pan.pan.value=reedPan(i%2,s.orbit);
+          out=out.connect(pan);
+        }
+        out.connect(context.destination);
+      }
+      const when=context.currentTime+.008;
+      const offset=cranes?(performance.now()-playing)/1000+.008:0;
+      for(const src of mix.sources){src.start(when,offset);mix.started.add(src)}
+    }catch{silence(); $('mute').textContent='Audio unavailable'; }
   }
   function unfurl(){
     opened=!opened;
@@ -163,6 +194,12 @@ else {
       if(!frame)frame=requestAnimationFrame(draw);
       return;
     }
+    if(s.view==='lotus'&&cranes&&action==='duet'){
+      duet=!duet;
+      $('duet').setAttribute('aria-pressed',String(duet));
+      if(voice)for(const node of voice.nodes)node.gain.setTargetAtTime(Number(duet),context.currentTime,.012);
+      return;
+    }
     if(s.view==='lotus'&&action==='mute'){
       muted=!muted;
       $('mute').textContent=muted?'Unmute':'Mute';
@@ -182,7 +219,9 @@ else {
     $('cranes').textContent=cranes?'Lotus':'Cranes';
     $('cranes').setAttribute('aria-pressed',String(cranes));
     $('pose').setAttribute('aria-label','Dance timeline');
-    $('score').hidden=!cranes;
+    $('score').hidden=$('duet').hidden=!cranes;
+    if(cranes&&voice&&(action==='turn'||action==='drag'))
+      voice.pans.forEach((node,i)=>node.pan.setTargetAtTime(reedPan(i%2,s.orbit),context.currentTime,.025));
     if(!frame) frame=requestAnimationFrame(draw);
     if(action==='drag')return;
     const gate=s.view==='gate',lake=s.view==='lake';
