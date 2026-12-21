@@ -1,6 +1,6 @@
 # Jinglianshan 3D
 
-From an empty folder run `python -B path/to/package.py`. Open **Jinglianshan3D.html** and select **Character study → Begin study**. Return to gallery closes the study. This is a local gallery build. The release below can be older.
+From an empty folder run `python -B path/to/package.py`. Open **Jinglianshan3D.html** and select **Character study → Begin study**. Use Portrait for a close view. Return to gallery closes the study. Gate, Browse, Lake, Lotus tide and Character study all run inside this file. This is a local gallery build. The release below can be older.
 
 ![Character study at the Sun Loom](studies/Gallery.png)
 

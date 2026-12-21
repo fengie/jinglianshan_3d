@@ -1,6 +1,16 @@
 const assert=require('node:assert/strict')
 const valley=require('./valley')
 const figures=require('./figures')
+// A planted foot cancels root translation through the entire support interval.
+for(const side of [-1,1]){
+  const center=side>0?Math.PI:0
+  for(let i=-12;i<=12;i++){
+    const foot=figures.gait(center+i/10,side)
+    assert.equal(foot.y,0)
+    assert(Math.abs(foot.z+i/39)<1e-6)
+  }
+  assert(figures.gait(center+Math.PI,side).y>.19)
+}
 const run=(world,seconds)=>{
   for(let i=0;i<seconds*30;i++)world.tick(1/30)
   return world

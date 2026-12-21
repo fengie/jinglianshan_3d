@@ -842,7 +842,7 @@
       const aspect=canvas.width/canvas.height
       const market=view==='exhibit'
       const [x,z]=actors?[actors.x,actors.z]:market?stalls[item]:[0,lotus?24:0]
-      const [focus,distance,pitch]=actors?[1.25,actors.distance,actors.pitch]:lotus?[2.52,12.7,.092]:view==='gate'?[5.7,23,.103]:view==='lake'?[11.8,55,.12]:[3.14,8,.33]
+      const [focus,distance,pitch]=actors?[actors.focus,actors.distance,actors.pitch]:lotus?[2.52,12.7,.092]:view==='gate'?[5.7,23,.103]:view==='lake'?[11.8,55,.12]:[3.14,8,.33]
       const a=angle*PI/180, c=cos(a), s=sin(a)
       const tilt=pitch-.29*cross, u=sin(tilt), v=cos(tilt)
       const f=(lotus?1.78:market?1.2:2.25)*Math.min(1,aspect/1.42)*zoom

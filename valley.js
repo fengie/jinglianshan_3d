@@ -92,7 +92,7 @@ function valley(announce=()=>{}) {
     if(key==='dash'){
       you.dash=.17;you.cast=.32;effect('dash',you,.48);announce('','dash')
     }else{
-      you.cast=.68;you.strike=s.time+.23
+      you.cutting=true;you.cast=.68;you.strike=s.time+.23
       effect('draw',you,.23);announce('','draw')
     }
   }
@@ -107,6 +107,7 @@ function valley(announce=()=>{}) {
       you.dash-=dt
     }else if(!you.hit)walk(you,dx,dz,you.strike?1.5:5.6,dt)
     you.x=Math.max(-10,Math.min(10,you.x));you.z=Math.max(-13,Math.min(13,you.z))
+    if(!you.cast)you.cutting=false
     if(!you.cast)s.qi=Math.min(100,s.qi+dt*(you.step?5:14))
     if(you.strike&&s.time>=you.strike){
       you.strike=0;effect('cut',you,.51);announce('','cut')

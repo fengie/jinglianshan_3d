@@ -496,6 +496,10 @@ async function compareMix(browser){
     assert.deepEqual(errors,[]);
     await click('road');
     await click('start');
+    await click('portrait');
+    assert.equal(await page.locator('#portrait').getAttribute('aria-pressed'),'true');
+    await click('portrait');
+    assert.equal(await page.locator('#portrait').getAttribute('aria-pressed'),'false');
     await page.keyboard.down('w');
     await page.clock.runFor(180);
     await page.keyboard.up('w');

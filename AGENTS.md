@@ -1,5 +1,7 @@
 # Project instructions
 
+Maintain one offline gallery, Jinglianshan3D.html. Integrate new studies into its navigation and return path. Keep other engines and their downloads outside this app.
+
 This public repository owns the game, its tests and release evidence. Read README.md and the pinned playtest receipt contract. Keep internal planning, private repository locations, player data, credentials and unlicensed assets out of issues, commits and logs. Use original or licensed assets with documented rights.
 
 Verify the actual engine version and target before making support claims. Report blockers and failures explicitly. Preserve reproducible build inputs and rollback. Share sanitized reusable behavior and test results with the game-development owner. A schema check alone cannot establish gameplay or release readiness.

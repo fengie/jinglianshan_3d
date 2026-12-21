@@ -1,3 +1,4 @@
+const facePanels=(typeof module!=='undefined'?require('./portrait.js'):sculptFace)()
 // Lathed cloth sections, joint-to-joint sleeves and swept ribbons in world space.
 function figures(s,buffer=new Float32Array(262144)){
   const {sin,cos,PI}=Math,tau=PI*2, t=s.time
@@ -63,7 +64,8 @@ function figures(s,buffer=new Float32Array(262144)){
     const u=sin(yaw),v=cos(yaw),stride=pose?.stride??Math.min(a.step/2,1),swing=sin(a.walk)*stride
     const lift=.032*Math.abs(swing)+.009*sin(t*3+a.x)
     const bend=(a.progress>0&&!a.step?.32:0)+a.hit*.48
-    const attack=hero&&a.cast&&!a.dash?Math.sin(Math.min(1,(.68-a.cast)/.44)*PI):0
+    const beat=hero&&a.cutting?.68-a.cast:0
+    const attack=beat<.13?-.34*beat/.13:beat<.23?-.34+1.34*(beat-.13)/.10:Math.max(0,1-(beat-.23)/.45)**2
     const lean=bend+attack*.18+stride*.1+(a.dash>0?.22:0)
     const point=(x,y,z)=>{
       const upper=Math.max(0,Math.min(1,(y-.88)*1.7))
@@ -80,7 +82,9 @@ function figures(s,buffer=new Float32Array(262144)){
     }
     section([0,.052,0,.52],[0,.052,0,0],0x43545a)
     for(const side of [-1,1]){
-      const z=side*swing*.32,h=.06+Math.max(0,cos(a.walk)*side)*stride*.19
+      // In stance, cancel distance travelled exactly. Return the free foot on a cubic arc.
+      const foot=gait(a.walk,side)
+      const z=foot.z*stride,h=.056+foot.y*stride
       const knee=[side*.146,.48+h*.48,z*.51+.108*stride,.099]
       section([side*.15,h,z,.084],knee,hair)
       section(knee,[side*.145,.91,0,.12],hair)
@@ -99,7 +103,7 @@ function figures(s,buffer=new Float32Array(262144)){
             const angle=u*PI+.16*free*(1-u)
             const pleat=sin(9*angle+.6*v)
             const r=.216+.208*v+.041*v*pleat
-            const fall=.75+.085*cos(2*angle)+.032*pleat
+            const fall=.705+.062*cos(2*angle)+.032*pleat-.13*stride*(1+cos(angle))
             const trail=free*(.1*stride+.035*sin(t*2+side))
             const p=point(side*r*sin(angle)+sway*free,waist-v*fall+.07*free*Math.abs(swing),
               .86*r*cos(angle)-trail+.14*side*swing*free)
@@ -156,9 +160,24 @@ function figures(s,buffer=new Float32Array(262144)){
           side*(.096+.339*f+.027*j)*(1-.18*f),shoulder-.085*i-.185*f+.073*sin(PI*f),
           lean-.248+.082*f-.011*i),9,i?brass:cream)
       }
-      section([wrist[0],wrist[1]-.109,wrist[2]+.04,.063],[wrist[0],wrist[1],wrist[2],.078],skin)
+      const palm=[wrist[0],wrist[1]-.112+.09*hand,wrist[2]+.058+.15*hand,.068]
+      section(palm,[wrist[0],wrist[1],wrist[2],.08],skin)
+      if(hero)for(let i=0;i<4;i++){
+        const [x,y,z]=palm,offset=side*(i-1.5)*.031
+        section([x+offset*1.2,y-(.079-.009*Math.abs(i-1))*(1-hand),z+.027+.089*hand,.012],
+          [x+offset,y,z,.018],0xf3b68f)
+      }
       ribbon((f,j)=>point(side*(.16-.25*f)+j*.042,shoulder-.42*f,lean*(1-f*.85)+.207-.034*f),4,cream)
     }
+    if(hero){
+      const blink=1-.96*Math.max(0,1-Math.abs((t+1)%3.8-2.8)/.095)
+      function headPoint(p,eye){
+        const [x,y,z]=p
+        return point(x,head+(eye?(y+.013)*blink-.013:y),lean+z)
+      }
+      for(const [p,q,r,color,eye] of facePanels)
+        triangle(headPoint(p,eye),headPoint(q,eye),headPoint(r,eye),color,1,.13)
+    }else{
     // Separate jaw, cheek, temple and brow volumes. The fringe leaves the eyes free.
     section([0,head-.17,lean+.06,.059],[0,head-.096,lean+.026,.13],skin,0,1)
     section([0,head-.096,lean+.026,.13],[0,head-.018,lean+.014,.164],skin,0,.96)
@@ -176,6 +195,7 @@ function figures(s,buffer=new Float32Array(262144)){
       ribbon((f,j)=>point(side*(.18+.025*j+.023*f*sin(4*t+side)),head-.046-.186*f,
         lean+.056),4,brass,.27)
       section([side*.153,head-.19,lean-.038,.025],[side*.143,head+.1,lean,.057],hair)
+    }
     }
     if(runner){
       section([0,head+.115,lean,.479],[0,head+.34,lean,.055],0xd89647)
@@ -288,4 +308,11 @@ function figures(s,buffer=new Float32Array(262144)){
   if(n>buffer.length)throw Error('Figure mesh capacity exceeded')
   return buffer.subarray(0,n)
 }
-if(typeof module!=='undefined')module.exports=figures
+function gait(angle,side){
+  const pi=Math.PI,half=1.22
+  const phase=((angle+(side>0?0:pi))%(2*pi)+2*pi)%(2*pi)-pi
+  if(Math.abs(phase)<=half)return {z:-phase/3.9,y:0}
+  const duration=2*(pi-half),f=((phase<0?phase+2*pi:phase)-half)/duration
+  return {z:(-half-duration*f+2*pi*f*f*(3-2*f))/3.9,y:.203*Math.sin(pi*f)**2}
+}
+if(typeof module!=='undefined')module.exports=Object.assign(figures,{gait})

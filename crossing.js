@@ -2,7 +2,7 @@ function studyRoad(canvas,render,isMuted,hour,leave){
   const el=q=>document.querySelector(q),dialog=el('dialog')
   let world,theta=0,pitch=.155,distance=5.45,previous=0,audio,drag=false
   const controller=new AbortController(),options={signal:controller.signal}
-  let frameId=0
+  let frameId=0,portrait=false,orbit=0
   const keys=new Set(),mesh=new Float32Array(262144)
   // Strike and silk resonances share an envelope, with independently decaying partials.
   function pluck(root,when,level){
@@ -37,6 +37,7 @@ function studyRoad(canvas,render,isMuted,hour,leave){
     }
   }
   function reset(){
+    portrait=false;orbit=0;el('#portrait').setAttribute('aria-pressed','false')
     world=valley(announce);theta=0;pitch=.155;distance=5.45
     announce('Explore the valley. E to gather, deliver, speak or cultivate.')
   }
@@ -45,8 +46,8 @@ function studyRoad(canvas,render,isMuted,hour,leave){
     const ratio=Math.min(1.6,devicePixelRatio,Math.sqrt(2200000/(canvas.clientWidth*canvas.clientHeight)))
     const width=Math.round(canvas.clientWidth*ratio),height=Math.round(canvas.clientHeight*ratio)
     if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
-    render({view:'crossing',angle:theta*180/Math.PI,hour:hour(),zoom:.97,wind:s.time,
-      actors:{x:a.x,z:a.z,pitch,distance,data:figures(s,mesh)}})
+    render({view:'crossing',angle:(portrait?a.pose.yaw+orbit:theta)*180/Math.PI,hour:hour(),zoom:.97,wind:s.time,
+      actors:{x:a.x,z:a.z,focus:portrait?1.704:1.14,pitch:portrait?.025:pitch,distance:portrait?.82:distance,data:figures(s,mesh)}})
     const nearest=s.nearest(s.people)
     const danger=s.people.find(p=>p.danger)
     const {site,friend}=s.contacts()
@@ -97,6 +98,9 @@ function studyRoad(canvas,render,isMuted,hour,leave){
   }
   sound.onclick=()=>{quiet=!quiet;syncSound()}
   syncSound()
+  el('#portrait').onclick=()=>{
+    portrait=!portrait;orbit=0;el('#portrait').setAttribute('aria-pressed',String(portrait))
+  }
   el('#pause').onclick=pause
   dialog.oncancel=e=>e.preventDefault()
   addEventListener('blur',pause,options)
@@ -113,6 +117,7 @@ function studyRoad(canvas,render,isMuted,hour,leave){
   canvas.onpointerdown=e=>{drag=true;canvas.setPointerCapture(e.pointerId)}
   canvas.onlostpointercapture=()=>{drag=false}
   canvas.onpointermove=e=>{if(drag){
+    if(portrait){orbit-=e.movementX*.006;return}
     theta-=e.movementX*.006
     pitch=Math.max(.025,Math.min(.96,pitch+e.movementY*.006))
   }}
@@ -127,6 +132,6 @@ function studyRoad(canvas,render,isMuted,hour,leave){
     audio?.close()
     dialog.close()
     ;[canvas.onpointerdown,canvas.onlostpointercapture,canvas.onpointermove,canvas.onwheel]=old
-    for(const id of ['studySound','leave','exitStudy','start','pause','reset'])el('#'+id).onclick=null
+    for(const id of ['portrait','studySound','leave','exitStudy','start','pause','reset'])el('#'+id).onclick=null
   }
 }
