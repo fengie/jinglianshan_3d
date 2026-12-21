@@ -3,7 +3,7 @@
 const {reedScore, reedPair, breathPair, reedPan}=require('./cranes.js');
 const rate=48000;
 
-function listen(mode, orbit=0){
+function listen(mode, orbit=0, melody=true){
   if(!['answer','together'].includes(mode)) throw Error('Choose answer or together');
   const [left,right]=reedPair(rate);
   const [song,response]=breathPair(rate);
@@ -27,7 +27,7 @@ function listen(mode, orbit=0){
   wav.writeUInt32LE(size,40);
   for(let i=0;i<left.length;i++){
     const j=i+skip;
-    const lead=left[i]+song[i], partner=j<right.length?right[j]+response[j]:0;
+    const lead=left[i]+(melody?song[i]:0), partner=j<right.length?right[j]+(melody?response[j]:0):0;
     for(let channel=0;channel<2;channel++){
       const [x,y]=gains[channel];
       const sample=lead*x+partner*y;

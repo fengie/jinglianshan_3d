@@ -10,6 +10,41 @@ assert.match(revision,/^[a-f0-9]{40}$/);
 const bytes=fs.readFileSync(file);
 assert(bytes.length<128*1024, 'Review the offline size budget');
 const url=pathToFileURL(file).href;
+// Keep the real-time journey intact. On a separate device render the same
+// graph without speakers and compare each channel with the score export.
+async function compareMix(browser){
+  const {listen}=require('./listen.cjs');
+  const room=await browser.newPage({offline:true,viewport:{width:480,height:480}});
+  await room.addInitScript(()=>{
+    window.AudioContext=class extends OfflineAudioContext{
+      // 5.3 seconds of score after the 8 ms scheduling lead.
+      constructor(){super(2,254400+384,48000);window.mixDevice=this}
+      get state(){return 'running'} // Skip device permission and resume latency.
+    };
+  });
+  for(const mode of ['answer','together'])for(const melody of [true,false]){
+    await room.goto('about:blank');
+    await room.goto(url+'#cranes');
+    if(mode==='together')await room.locator('#together').click();
+    if(!melody)await room.locator('#duet').click();
+    await room.locator('#awaken').click();
+    const error=await room.evaluate(async encoded=>{
+      const pcm=atob(encoded),audio=await window.mixDevice.startRendering();
+      const data=new DataView(Uint8Array.from(pcm,c=>c.charCodeAt(0)).buffer);
+      let worst=0;
+      for(let c=0;c<2;c++){
+        const samples=audio.getChannelData(c);
+        for(let i=0;i<samples.length;i++){
+          const expected=i<384?0:data.getInt16((i-384)*4+c*2,true)/32767;
+          worst=Math.max(worst,Math.abs(samples[i]-expected));
+        }
+      }
+      return worst;
+    },listen(mode,0,melody).subarray(44).toString('base64'));
+    assert(error<1/32767,`Stereo mismatch for ${mode} melody=${melody}: ${error}`);
+  }
+  await room.close();
+}
 (async()=>{
   const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']});
   try{
@@ -317,6 +352,7 @@ const url=pathToFileURL(file).href;
     await page.waitForSelector('#title:not(:empty)');
     assert.equal(await title(),'Portal');await picture();
     assert.deepEqual(errors,[]);
+    await compareMix(browser);
     const receipt={revision,engine:'WebGL',engineVersion:browser.version(),platform:process.platform,
       scenario:'gallery-v2',expected,observed,result:'pass',sha256:hash(bytes),
       evidence:'https://github.com/fengie/jinglianshan_3d/blob/'+revision+'/playtest.cjs'};
