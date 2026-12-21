@@ -6,6 +6,8 @@ Change the entrance with E. Browse the river market, select a piece and rotate i
 
 In a visited exhibit, drag Hold frame to study the wheel spokes, a curl of steam or the rising scoops. Use the arrow keys to step by 0.01 seconds. Rotate or change the light while the pose stays fixed. Home on the slider restores the starting pose. Switching exhibits clears the hold.
 
+In this source build, visit Steam Tower and choose Vent steam. Listen for the hiss to soften as the last curls rise. Try the same burst with Mute on. The market and Lotus tide share that setting. Holding a frame, clearing the plume or leaving the exhibit cuts the sound. Reduced motion shows a silent still.
+
 In this source build, choose Soft light on a visited piece to bring in a low light from the west. Choose West light for the east and East light to restore the original. This setting stays with you between exhibits. It needs WebGL standard derivatives. Browsing always shows the original lighting.
 
 The time of day button names the next setting. The scene label shows the current one. T cycles through dusk, night, dawn and noon. The gallery-v2 comparison uses dusk. The older gallery-v1 download used night.

@@ -64,7 +64,34 @@ function stringPhrase(rate,reverse=false){
   });
   return samples;
 }
-if(typeof module!=='undefined') module.exports={start,step,exhibits,stringPhrase};
+// Match the six seams and widening puff intervals in the renderer.
+// The narrow hiss loses its edge first, leaving air moving inside the bamboo.
+function ventSound(rate){
+  const pcm=new Float32Array(Math.ceil(rate*1.96));
+  const flow=new Float32Array(pcm.length);
+  for(let j=0;j<6;j++)for(let k=0;k<12;k++){
+    const onset=Math.round(rate*(.014*k*k+j*.024));
+    const width=Math.round(rate*(.055+.006*k));
+    for(let i=0;i<width&&onset+i<flow.length;i++)
+      flow[onset+i]+=Math.sin(Math.PI*i/width)**2/(1+k*.18);
+  }
+  let seed=8191,air=0,body=0,prev=0,older=0;
+  const pole=Math.exp(-2*Math.PI*85/rate);
+  for(let i=0;i<pcm.length;i++){
+    const t=i/rate, pressure=Math.max(0,1-t/1.96);
+    seed=seed*16807%2147483647;
+    const noise=seed/1073741824-1;
+    air+=(noise-air)*(1-Math.exp(-2*Math.PI*(1800+4600*pressure)/rate));
+    body+=(air-body)*(1-Math.exp(-2*Math.PI*1100/rate));
+    const rim=2*pole*Math.cos(2*Math.PI*(486+230*pressure**2)/rate)*prev
+      -pole*pole*older+(1-pole)*(air-body);
+    older=prev;prev=rim;
+    const breath=Math.min(1,t*32)*pressure**.8*(.24+.11*flow[i]);
+    pcm[i]=breath*(.45*(air-body)+.52*rim);
+  }
+  return pcm;
+}
+if(typeof module!=='undefined') module.exports={start,step,exhibits,stringPhrase,ventSound};
 else {
   const s=start(), $=id=>document.getElementById(id), canvas=document.querySelector('canvas');
   let rake=0;
@@ -79,7 +106,9 @@ else {
   }
   showMoment(0);
   function demonstrate(id,held){
+    if(demonstration?.id==='steam')silence();
     demonstration=id?{id,start:performance.now(),held}:null;
+    if(id==='steam'&&held===undefined&&!reduce.matches&&!muted)vent(demonstration);
     showMoment(Math.round((held??0)*100));
     $('roll').textContent=id==='roll'?'Reset cart':'Roll cart';
     $('steam').textContent=id==='steam'?'Clear steam':'Vent steam';
@@ -111,6 +140,31 @@ else {
       }
       for(const node of [...voice.nodes,...voice.pans])node.disconnect();
       voice=null;
+    }
+  }
+  let steamBuffer;
+  async function vent(burst){
+    const token=generation;
+    try{
+      context??=new AudioContext();
+      if(context.state!=='running')await context.resume();
+      if(token!==generation||burst!==demonstration||muted||document.hidden||reduce.matches)return;
+      if(!steamBuffer){
+        const pcm=ventSound(context.sampleRate);
+        const buf=context.createBuffer(1,pcm.length,context.sampleRate);
+        buf.copyToChannel(pcm,0);
+        steamBuffer=buf;
+      }
+      const age=(performance.now()-burst.start)/1000;
+      if(age>=steamBuffer.duration)return;
+      const src=context.createBufferSource();
+      voice={sources:[src],nodes:[],pans:[],started:new Set()};
+      src.buffer=steamBuffer;
+      src.connect(context.destination);
+      src.start(context.currentTime,age);
+      voice.started.add(src);
+    }catch{
+      if(token===generation){silence();$('mute').textContent='Audio unavailable'}
     }
   }
   async function play(startPose){
@@ -259,11 +313,12 @@ else {
       if(voice)for(const node of voice.nodes)node.gain.setTargetAtTime(Number(duet),context.currentTime,.012);
       return;
     }
-    if(s.view==='lotus'&&action==='mute'){
+    if(action==='mute'){
       muted=!muted;
       $('mute').setAttribute('aria-pressed',String(muted));
       if(muted)silence();
       else if(cranes&&playing!==null)play();
+      else if(demonstration?.id==='steam'&&demonstration.held===undefined)vent(demonstration);
       return;
     }
     if(s.view==='lotus'&&action==='light')flowerHour=nextHour(flowerHour);
@@ -276,7 +331,8 @@ else {
     const lotus=s.view==='lotus';
     if(!lotus&&began!==null){began=null;bloom=Number(opened);wind=bloom*3.5}
     if(!lotus){
-      silence();playing=null;cranes=false;
+      if(demonstration?.id!=='steam')silence();
+      playing=null;cranes=false;
       $('awaken').textContent=opened?'Fold':'Unfold';
     }
     $('cranes').textContent=cranes?'Lotus':'Cranes';
@@ -289,7 +345,8 @@ else {
     if(action==='drag')return;
     const gate=s.view==='gate',lake=s.view==='lake';
     document.body.classList.toggle('study',lotus);
-    $('tide').hidden=!lotus;
+    $('tide').hidden=!lotus&&!demo;
+    $('awaken').hidden=$('cranes').hidden=!lotus;
     $('entrance').hidden=!gate;$('back').hidden=gate;
     $('items').hidden=$('visit').hidden=!s.browsing;
     $('rake').hidden=!demo||!render.canRake;

@@ -352,6 +352,37 @@ async function compareMix(browser){
     await page.getByRole('button',{name:'Lift scoops'}).waitFor({timeout:9000});
     assert.equal(await picture(),resting);
     await click('next');await click('next');
+    // Observe the actual audio graph after Lotus muted the whole gallery.
+    await page.evaluate(()=>{
+      window.ventEvents=[];
+      const proto=AudioBufferSourceNode.prototype;
+      for(const method of ['start','stop','disconnect']){
+        const original=proto[method];
+        proto[method]=function(...args){
+          window.ventEvents.push([method,this.buffer.duration,args[1]]);
+          return original.apply(this,args);
+        };
+      }
+    });
+    const events=()=>page.evaluate(()=>window.ventEvents.map(e=>e[0]));
+    await click('steam');
+    assert.deepEqual(await events(),[]);
+    await click('steam');
+    await click('mute');
+    await click('steam');
+    await page.waitForFunction(()=>window.ventEvents.length);
+    const [,duration,offset]=await page.evaluate(()=>window.ventEvents[0]);
+    assert(Math.abs(duration-1.96)<.001&&offset>=0&&offset<duration);
+    await click('light');
+    assert.deepEqual(await events(),['start']);
+    await moment.fill('50');
+    assert.deepEqual(await events(),['start','stop','disconnect']);
+    await moment.press('Home');
+    await click('steam');await click('next');
+    assert.deepEqual(await events(),['start','stop','disconnect','start','stop','disconnect']);
+    await click('next');await click('next');
+    for(let i=0;i<3;i++)await click('light');
+    await click('mute');
     await click('steam');
     await page.getByRole('button',{name:'Vent steam'}).waitFor({timeout:9000});
     assert.equal(await picture(),selected);

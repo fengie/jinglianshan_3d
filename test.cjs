@@ -1,5 +1,15 @@
 const assert=require('node:assert/strict');
-const {start,step,exhibits,stringPhrase}=require('./game.js');
+const {start,step,exhibits,stringPhrase,ventSound}=require('./game.js');
+for(const rate of [44100,48000,96000]){
+  const burst=ventSound(rate);
+  assert.equal(burst.length,Math.ceil(rate*1.96));
+  assert.deepEqual(burst,ventSound(rate));
+  assert(burst.every(x=>Math.abs(x)<.5));
+  const rms=part=>Math.sqrt(part.reduce((total,x)=>total+x*x,0)/part.length);
+  const attack=rms(burst.slice(0,rate/4)),tail=rms(burst.slice(-rate/4));
+  assert(attack>.04&&attack>8*tail&&tail>.001);
+  assert(Math.abs(burst[0])+Math.abs(burst.at(-1))<.001);
+}
 assert.deepEqual(exhibits,['Fruit Cart','Steam Tower','Spice Bins']);
 for(const item of [0,1,2]){
   for(const turns of [0,1,7,8]){
