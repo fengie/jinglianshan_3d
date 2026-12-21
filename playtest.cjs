@@ -90,9 +90,14 @@ async function compareMix(browser){
       assert(ratio>=4.5,'Pressed label contrast on hover '+ratio);
     };
     const title=()=>page.locator('#title').innerText();
-    const picture=async()=>{
+    // The labels change in the click handler, but WebGL draws on the next frame.
+    // Wait through presentation before sampling either the page or its canvas.
+    const presented=async()=>{
       await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
       assert(!await page.locator('#error').isVisible());
+    };
+    const picture=async()=>{
+      await presented();
       const shot=await page.locator('canvas').screenshot();
       assert(shot.length>10000,'No detailed scene');
       return hash(shot);
@@ -102,6 +107,7 @@ async function compareMix(browser){
     const desktop=page.viewportSize();
     await page.setViewportSize({width:900,height:600});
     await click('lake');
+    await presented();
     const contrast=await page.evaluate(async data=>{
       const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
       const image=await createImageBitmap(new Blob([bytes],{type:'image/png'}));
@@ -401,7 +407,7 @@ async function compareMix(browser){
     for(let i=0;i<7;i++)await click('turn');
     for(let i=0;i<3;i++)await click('light');
     const capture=async()=>{
-      await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+      await presented();
       return (await page.locator('canvas').screenshot()).toString('base64');
     };
     const cold=await capture();
