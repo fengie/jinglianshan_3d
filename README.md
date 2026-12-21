@@ -6,6 +6,8 @@ From an empty folder run `python -B path/to/package.py`. Open **Jinglianshan3D.h
 
 [Seven-second motion sample](studies/Gallery-motion.mp4) · Silent canvas capture, fixed 24 fps. The running gallery has sound. To reproduce the sequence after installing the locked Playwright dependency, run `node path/to/motion.cjs path/to/Jinglianshan3D.html` from an empty output folder. Encode the numbered JPEGs at 24 fps and pad the bottom to an even height for 4:2:0.
 
+[Editable motion study](studies/Traveller.glb) · The twelve sampled poses use morph targets. The gallery shader is approximated with vertex paint. Run `node sample-figure.cjs path/to/new.json` to extract the original triangle stream for editing. This is an in-place cycle without an armature.
+
 Walk with WASD. Drag to look, scroll to zoom, Shift to step, Space to strike, E to interact, T to talk and share supply news (repeat for the next nearby resident) and Escape to rest or restart. Walk up to a supply, workshop or resident. Follow the straw hat north or head east to the potters. Try leaving everyone alone, carrying a load, or interrupting a surge. Bring insight to a workshop with a finished product. The village starts fresh when you reopen it.
 
 This is an original small district. Materials, local knowledge, cooperation and shortages influence residents. Danger currently comes from the spring. Time, supplies and memories last one session. There is no open-world campaign or save yet. Local procedural meshes and synthesized tones require no downloads.
