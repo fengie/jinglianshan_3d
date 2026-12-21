@@ -29,4 +29,23 @@ run(rescued,1)
 assert.equal(rescued.insight,1)
 assert.equal(worker.trust,1)
 assert.equal(worker.load,'root')
+// A visit to the bank can change a potter's plans without spending a jar.
+const messages=[]
+const visit=valley(text=>messages.push(text))
+const kiln=visit.shops[1],bank=visit.sources[2]
+const [, ,bo,wei]=visit.people
+for(const a of [visit.you,bo,wei])Object.assign(a,{x:kiln.x,z:kiln.z})
+kiln.output=visit.insight=1
+visit.you.seen.Bank={stock:0,risk:0,time:1}
+visit.time=2
+visit.act('t')
+visit.act('t')
+assert(messages.some(m=>m.startsWith('Bo ')&&m.includes('Shared news of Bank')))
+assert(messages.some(m=>m.startsWith('Wei ')))
+assert.equal(kiln.output,1)
+assert.equal(visit.realm,1)
+visit.tick(1/60)
+assert.notEqual(bo.intent.target,bank)
+visit.act('e')
+assert.equal(visit.realm,2)
 console.log('Independent trades, changing circumstances and one rescue passed')

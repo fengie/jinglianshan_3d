@@ -4,7 +4,7 @@
 
 From an empty output directory run `python -B path/to/package.py --game`. Open **RootGatherers.html** on a desktop with WebGL. The existing gallery builds separately with the same command without `--game`. The download below is the gallery.
 
-Walk with WASD. Drag to look, scroll to zoom, Shift to step, Space to strike, E to interact and Escape to rest or restart. Walk up to a supply, workshop or resident. Follow the straw hat north or head east to the potters. Try leaving everyone alone, carrying a load, or interrupting a surge. Bring insight to a workshop with a finished product. The village starts fresh when you reopen it.
+Walk with WASD. Drag to look, scroll to zoom, Shift to step, Space to strike, E to interact, T to talk and share supply news (repeat for the next nearby resident) and Escape to rest or restart. Walk up to a supply, workshop or resident. Follow the straw hat north or head east to the potters. Try leaving everyone alone, carrying a load, or interrupting a surge. Bring insight to a workshop with a finished product. The village starts fresh when you reopen it.
 
 This is an original small district. Materials, local knowledge, cooperation and shortages influence residents. Danger currently comes from the spring. Time, supplies and memories last one session. There is no open-world campaign or save yet. Local procedural meshes and synthesized tones require no downloads.
 

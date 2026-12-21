@@ -32,11 +32,19 @@ function valley(announce=()=>{}) {
   function nearest(list){
     return list.reduce((a,b)=>distance(you,a)<distance(you,b)?a:b)
   }
+  let lastSpeaker
+  function contacts(){
+    const site=nearest([...sources,...shops])
+    const nearby=s.people.filter(a=>distance(you,a)<3)
+    // Keep a stable turn order even when coworkers stand in the same spot.
+    const previous=nearby.indexOf(lastSpeaker)
+    const friend=previous>=0?nearby[(previous+1)%nearby.length]:nearby.length?nearest(nearby):null
+    return {site:distance(you,site)<=2.5?site:null,friend}
+  }
   function act(key){
-    if(key==='e'){
-      const site=nearest([...sources,...shops])
-      const friend=nearest(s.people)
-      if(distance(you,site)<=2.5){
+    if(key==='e'||key==='t'){
+      const {site,friend}=contacts()
+      if(key==='e'&&site){
         if(site.input){
           if(sim.deliver(you,site)){s.insight++;announce('Delivered to '+site.id+'  ·  Insight +1');return}
           if(site.output&&s.insight>=s.realm){
@@ -46,12 +54,16 @@ function valley(announce=()=>{}) {
           }else announce(site.id+' needs '+site.input+'  ·  '+site.output+' '+site.product+' ready  ·  '+s.realm+' insight to cultivate.')
         }else if(site.risk>.5&&site.safeUntil<=s.time)announce('The current is wild. Strike beside the spring first.')
         else announce(sim.take(you,site)?'Carrying '+you.load+' to '+shops.find(w=>w.input===you.load).id:you.load?'Hands full.':'Depleted. Try another source.')
-      }else if(distance(you,friend)<3){
+      }else if(friend){
+        lastSpeaker=friend
+        const news=[]
         for(const [id,m] of Object.entries(you.seen)){
-          if(m.time>(friend.seen[id]?.time??-1)){friend.known.add(id);friend.seen[id]={...m}}
+          if(m.time>(friend.seen[id]?.time??-1)){friend.known.add(id);friend.seen[id]={...m};news.push(id)}
         }
-        announce(friend.id+'  /  '+friend.thought+(friend.trust?'  ·  remembers your help':''))
-      }else announce('Walk close to a person, supply or workshop.')
+        if(news.length)friend.next=0
+        announce(friend.id+'  /  '+friend.thought+(news.length?'  ·  Shared news of '+news.join(', '):'')+(friend.trust?'  ·  remembers your help':''))
+      }else if(key==='t')announce('Walk closer to a resident.')
+      else announce('Walk close to a person, supply or workshop.')
       return
     }
     if(you.cast>0||you.hit>0)return
@@ -90,6 +102,6 @@ function valley(announce=()=>{}) {
     for(const p of sources)if(distance(you,p)<3)sim.note(you,p)
     sim.update(dt)
   }
-  return Object.assign(s,{act,tick,nearest})
+  return Object.assign(s,{act,tick,nearest,contacts})
 }
 if(typeof module!=='undefined')module.exports=valley

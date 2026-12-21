@@ -29,12 +29,13 @@
       actors:{x:a.x,z:a.z,pitch,distance,data:figures(s,mesh)}})
     const nearest=s.nearest(s.people)
     const danger=s.people.find(p=>p.danger)
-    const site=s.nearest([...s.sources,...s.shops])
+    const {site,friend}=s.contacts()
     const target=danger||(a.load?s.shops.find(w=>w.input===a.load):s.insight>=s.realm&&s.shops.find(w=>w.output))||nearest
     const bearing=Math.atan2(target.x-a.x,a.z-target.z)+theta
     const arrow='↑↗→↘↓↙←↖'[(Math.round(bearing*4/Math.PI)+16)%8]
     el('#trail').textContent=target.id+' '+arrow+' '+Math.ceil(s.distance(a,target))+' paces  ·  '+
-      (s.distance(a,site)<=2.5?site.id+' / '+(site.input?site.output+' '+site.product:site.stock+' '+site.item)+' · E':target.thought||'Deliver or cultivate')
+      (site?site.id+' / '+(site.input?site.output+' '+site.product:site.stock+' '+site.item)+' · E':target.thought||'Deliver or cultivate')+
+      (friend?'  ·  T talk to '+friend.id:'')
     el('#vitals').textContent='Meridian '+s.realm+'　·　'+s.insight+' insight　·　'+(a.load||'empty hands')
     el('progress').value=s.qi
   }
@@ -72,7 +73,7 @@
     if(key==='escape'){pause();return}
     if(key===' ')e.preventDefault()
     keys.add(key)
-    if(!e.repeat&&['shift',' ','e'].includes(key))world.act(key==='shift'?'dash':key===' '?'cut':'e')
+    if(!e.repeat&&['shift',' ','e','t'].includes(key))world.act(key==='shift'?'dash':key===' '?'cut':key)
   })
   addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()))
   canvas.onpointerdown=e=>{drag=true;canvas.setPointerCapture(e.pointerId)}
