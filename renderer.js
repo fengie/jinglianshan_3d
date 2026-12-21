@@ -515,6 +515,44 @@
         roof(0,9.8,0,7.2,3.68,2.16,true)
       }else{
         stalls.forEach(([x,z],id)=>market(x,z,id))
+        for(const s of sides)quay(s)
+      }
+    }
+    // Two dyers share a drying line. Leave the axis to the water open.
+    function quay(s){
+      const dye=s<0?0x24657b:0xad4134
+      const line=t=>[s*(4+12*t),6.9-5*t*(1-t),-11.84]
+      const drop=([x,y,z],h)=>[x,y-h,z]
+      for(const t of [0,1]){
+        const [x,y,z]=line(t)
+        box(x,y/2,z,.17,y,.17,wood)
+        box(x,y,z,.27,.22,.27,gold)
+      }
+      for(let i=0;i<16;i++){
+        const a=line(i/16),b=line((i+1)/16)
+        face(a,b,drop(b,.065),drop(a,.065),ink)
+        if(i%4===1){
+          const [x,y,z]=a
+          box(x,y-.18,z,.05,.36,.05,ink)
+          lamp(x,y-.85,z,.92)
+        }else if(i%4===2){
+          const h=i%8===2?1.54:1.08
+          face(a,b,drop(b,h),drop(a,h),dye)
+          face(drop(a,h),drop(b,h),drop(b,h+.09),drop(a,h+.09),gold)
+        }
+      }
+      // Folded indigo and madder cloth under the eaves of each hall.
+      const x=s*12
+      for(const k of sides)box(x+k*3.16,1.56,-11.52,.13,3.12,.13,wood)
+      box(x,3.1,-11.52,6.7,.14,.14,wood)
+      box(x,.63,-12,6.22,1.18,.86,ink)
+      box(x,1.26,-12,6.36,.13,1,wood)
+      for(let i=0;i<12;i++){
+        const a=x-3.3+i*.55,b=a+.55,c=i%3?dye:paper
+        face([a,4,-12.69],[b,4,-12.69],[b,3.17,-11.37],[a,3.17,-11.37],c)
+        face([a,3.17,-11.37],[b,3.17,-11.37],[b,2.83,-11.37],[a,2.83,-11.37],c)
+        face([a,2.83,-11.37],[b,2.83,-11.37],[a+.275,2.66,-11.37],null,c)
+        box(a+.275,1.46,-12,.46,.28,.75,i%4===0?gold:i%4===1?red:jade)
       }
     }
     function market(x,z,id){
