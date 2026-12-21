@@ -17,8 +17,9 @@ function studyRoad(canvas,render,isMuted,hour,leave){
       voice.start(when);voice.stop(when+decay+.01)
     }
   }
-  function announce(text,cue){
-    if(text)el('#speech').textContent=text
+  let approach
+  function announce(text,cue,until){
+    if(text){approach=until;el('#speech').textContent=text}
     if(!cue||!audio||quiet)return
     if(cue==='supply'||cue==='bloom'){
       const phrase=cue==='supply'?[294,440]:[392,587,784,1175]
@@ -51,6 +52,10 @@ function studyRoad(canvas,render,isMuted,hour,leave){
     const nearest=s.nearest(s.people)
     const danger=s.people.find(p=>p.danger)
     const {site,friend}=s.contacts()
+    if(approach&&(friend||(approach==='any'&&site))){
+      el('#speech').textContent=''
+      approach=null
+    }
     const target=danger||(a.load?s.shops.find(w=>w.input===a.load):s.insight>=s.realm&&s.shops.find(w=>w.output))||nearest
     const bearing=Math.atan2(target.x-a.x,a.z-target.z)+theta
     const arrow='↑↗→↘↓↙←↖'[(Math.round(bearing*4/Math.PI)+16)%8]

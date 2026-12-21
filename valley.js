@@ -81,8 +81,8 @@ function valley(announce=()=>{}) {
         if(news.length)friend.next=0
         const response=news.length?'Shared news of '+news.join(', '):friend.thought
         announce(friend.id+'  /  '+response+(friend.trust?'  ·  remembers your help':''))
-      }else if(key==='t')announce('Walk closer to a resident.')
-      else announce('Walk close to a person, supply or workshop.')
+      }else if(key==='t')announce('Walk closer to a resident.',null,'friend')
+      else announce('Walk close to a person, supply or workshop.',null,'any')
       return
     }
     if(you.cast>0||you.hit>0)return

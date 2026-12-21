@@ -97,3 +97,17 @@ for(const hz of [30,60,120]){
   assert(peak>.04 && peak<.65)
   assert(Math.abs(p.tail)<.001 && p.trail<.001 && p.stride<.001)
 }
+
+{
+  let hint
+  const world=valley((text,cue,until)=>{if(text)hint=until})
+  const person=world.people[0]
+  world.you.x=1000
+  world.act('t')
+  assert.equal(hint,'friend')
+  world.act('e')
+  assert.equal(hint,'any')
+  Object.assign(world.you,{x:person.x,z:person.z})
+  world.act('t')
+  assert.equal(hint,undefined)
+}
