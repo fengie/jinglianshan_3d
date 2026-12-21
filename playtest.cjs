@@ -61,6 +61,7 @@ async function compareMix(browser){
         return upload.apply(this,args);
       };
     });
+    await page.clock.install();
     await page.goto(url);
     const click=id=>page.locator('#'+id).click({timeout:4000});
     async function repeatNext(){
@@ -373,10 +374,13 @@ async function compareMix(browser){
       return (await page.locator('canvas').screenshot()).toString('base64');
     };
     const cold=await capture();
-    await page.evaluate(()=>{performance.now=()=>0});
+    // Pause animation scheduling too. Freezing only performance.now keeps
+    // the software renderer redrawing one pose while Clear waits for input.
+    await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now())+60000));
     await click('steam');
-    await page.evaluate(()=>{performance.now=()=>500});
-    const hot=await capture();
+    await page.clock.fastForward(500);
+    assert.equal(await moment.getAttribute('aria-valuetext'),'0.50 s');
+    const hot=(await page.locator('canvas').screenshot()).toString('base64');
     const changed=await page.evaluate(async pair=>{
       const [a,b]=await Promise.all(pair.map(async data=>{
         const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
@@ -391,7 +395,7 @@ async function compareMix(browser){
       return n;
     },[cold,hot]);
     await click('steam');
-    await page.evaluate(()=>{delete performance.now});
+    await page.clock.resume();
     assert.equal(await capture(),cold);
     assert(changed>=1500,'Faint opening steam at 500 ms: '+changed);
     await moment.fill('49');
