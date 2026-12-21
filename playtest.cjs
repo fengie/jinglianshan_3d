@@ -302,6 +302,20 @@ async function compareMix(browser){
     assert.notEqual(raised,resting);
     assert.equal(await picture(),raised);
     await moment.fill('40');
+    async function inspectLight(read){
+      const soft=await read(), held=await moment.inputValue();
+      const slot=await moment.boundingBox();
+      await click('rake');
+      const west=await read();
+      await click('rake');
+      const east=await read();
+      assert.equal(new Set([soft,west,east]).size,3);
+      assert.deepEqual(await moment.boundingBox(),slot);
+      await click('rake');
+      assert.equal(await read(),soft);
+      assert.equal(await moment.inputValue(),held);
+    }
+    await inspectLight(picture);
     const lifting=await picture();
     assert.notEqual(lifting,resting);
     assert.notEqual(lifting,raised);
@@ -318,6 +332,7 @@ async function compareMix(browser){
     assert.notEqual(rolled,parked);
     assert.equal(await picture(),rolled);
     await moment.fill('50');
+    await inspectLight(picture);
     const halfway=await picture();
     assert.notEqual(halfway,rolled);
     assert.notEqual(halfway,parked);
@@ -381,6 +396,7 @@ async function compareMix(browser){
     assert(changed>=1500,'Faint opening steam at 500 ms: '+changed);
     await moment.fill('49');
     await moment.press('ArrowRight');
+    await inspectLight(capture);
     assert.equal(await capture(),hot,'Held steam must reproduce live playback at 500 ms');
     await click('turn');
     assert.notEqual(await capture(),hot);

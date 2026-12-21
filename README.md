@@ -6,7 +6,9 @@ Change the entrance with E. Browse the river market, select a piece and rotate i
 
 In a visited exhibit, drag Hold frame to study the wheel spokes, a curl of steam or the rising scoops. Use the arrow keys to step by 0.01 seconds. Rotate or change the light while the pose stays fixed. Home on the slider restores the starting pose. Switching exhibits clears the hold.
 
-The light button names the next setting. The scene label shows the current one. T cycles through dusk, night, dawn and noon. The gallery-v2 comparison uses dusk. The older gallery-v1 download used night.
+In this source build, choose Soft light on a visited piece to bring in a low light from the west. Choose West light for the east and East light to restore the original. This setting stays with you between exhibits. It needs WebGL standard derivatives. Browsing always shows the original lighting.
+
+The time of day button names the next setting. The scene label shows the current one. T cycles through dusk, night, dawn and noon. The gallery-v2 comparison uses dusk. The older gallery-v1 download used night.
 
 This is a small second interpretation of the Kunlun gallery. It tests whether the same choices survive different engines. It deliberately omits free movement, multiplayer, persistence and the rest of the catalogue. The scenery is original procedural geometry. The display redraws on input and resize, with a 1.6 million pixel ceiling.
 

@@ -6,6 +6,7 @@
 <title>Jinglianshan 3D · Kunlun</title>
 <style>
 #demo{width:130px;min-height:42px}#demo button{width:100%}
+#rake{min-width:7.5em}
 #light{min-width:7em}
 #inspect:not([hidden]){display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
 #moment{accent-color:#f1ce92;width:clamp(104px,14vw,190px);height:30px}
@@ -45,7 +46,8 @@ body.study h1{color:#ffecd1;letter-spacing:.03em}
 <section><button id="turn">Rotate 45°</button><button id="closer" aria-label="Zoom in">＋</button><button id="farther" aria-label="Zoom out">−</button>
 <button class="primary" id="visit" hidden>Visit exhibit</button><button id="next" hidden>Next exhibit</button><button id="back" hidden>Back to gate · K</button>
 <span id="demo" hidden><button id="roll" hidden>Roll cart</button><button id="steam" hidden>Vent steam</button><button id="scoop" hidden>Lift scoops</button></span>
-<label id="inspect" hidden>Hold frame <input id="moment" type="range" min="0" max="373" value="0" aria-label="Hold frame"><span id="stamp">0.00 s</span></label></section>
+<label id="inspect" hidden>Hold frame <input id="moment" type="range" min="0" max="373" value="0" aria-label="Hold frame"><span id="stamp">0.00 s</span></label>
+<button id="rake" hidden title="Cycle soft, west and east light on this exhibit">Soft light</button></section>
 </footer>
 <div id="error" role="alert" hidden><p>Unable to draw Kunlun. Enable WebGL in a supported browser and retry.</p><button onclick="location.reload()">Reload</button></div>
 <script src="cranes.js"></script>

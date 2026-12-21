@@ -67,6 +67,7 @@ function stringPhrase(rate,reverse=false){
 if(typeof module!=='undefined') module.exports={start,step,exhibits,stringPhrase};
 else {
   const s=start(), $=id=>document.getElementById(id), canvas=document.querySelector('canvas');
+  let rake=0;
   let render, frame=0, pointer=null;
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   let demonstration=null;
@@ -207,7 +208,7 @@ else {
       const age=!demonstration?0:demonstration.held??(reduce.matches?1.6:(performance.now()-demonstration.start)/1000);
       if(age>=3.73&&demonstration.held===undefined)demonstrate(null);
       if(demonstration&&demonstration.held===undefined)showMoment(Math.round(age*100));
-      render({...s,angle,hour,answer,...(demonstration?{[demonstration.id]:age}:{}),
+      render({...s,rake:s.browsing?0:rake,angle,hour,answer,...(demonstration?{[demonstration.id]:age}:{}),
         dance:lotus&&cranes?dance:null,bloom:lotus?bloom:0,wind:lotus?wind:0,zoom:s.zoom*framing});
       if((lotus&&(began!==null||playing!==null))||(demonstration&&demonstration.held===undefined&&!reduce.matches))frame=requestAnimationFrame(draw);
       $('region').textContent=['Kunlun',names[hours.indexOf(hour)],Math.round(angle)+'°'].join('  ·  ');
@@ -291,6 +292,11 @@ else {
     $('tide').hidden=!lotus;
     $('entrance').hidden=!gate;$('back').hidden=gate;
     $('items').hidden=$('visit').hidden=!s.browsing;
+    $('rake').hidden=!demo||!render.canRake;
+    if(action==='rake'&&demo){
+      rake=rake===0?-1:rake===-1?1:0;
+      $('rake').textContent=rake===0?'Soft light':rake<0?'West light':'East light';
+    }
     $('inspect').hidden=$('demo').hidden=$('next').hidden=!demo;
     $('title').textContent=lotus?(cranes?'Reed dance':'Lotus tide'):gate?(s.facade?'Gallery':'Portal'):lake?'Moon Gate Lake':exhibits[s.item];
     $('detail').textContent=lotus?(cranes?'Together matches the landings. Turn Melody off to hear just wings and water.':'Drag to orbit. Unfold the flowers to hear their strings.'):gate?'Visit the river market or find the cranes in Lotus tide.':lake?'Return to the gate to revisit your selection.':

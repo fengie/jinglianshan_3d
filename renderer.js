@@ -119,6 +119,7 @@
     uniform float pass, night;
     uniform float lakeFocus;
     uniform vec3 displayLight;
+    uniform float rake;
     uniform vec2 twilight;
     float hash(vec2 p){return fract(sin(dot(p,vec2(43.941,17.31)))*1328.51);}
     float noise(vec2 uv){
@@ -200,6 +201,18 @@
         }
         col*=mix(vec3(1.),vec3(1.09,.77,.63),twilight.x*(1.-tint.a));
         col*=mix(vec3(1.),vec3(.93,.88,.98),twilight.y*(1.-tint.a));
+        #ifdef RAKE
+        // Derive the visible facet after wheel rotation and scoop travel.
+        // Keep derivatives inside draw-wide conditions, before the local falloff.
+        if(rake!=0. && pass==1.){
+          vec3 n=cross(dFdx(world),dFdy(world));
+          n*=inversesqrt(max(dot(n,n),1.e-24));
+          float key=max(0.,dot(n,vec3(.96*rake,.28,0.)));
+          vec2 offset=world.xz-displayLight.xz;
+          float weight=1.-smoothstep(16.,30.,dot(offset,offset));
+          col*=mix(1.,.69+.79*key,weight*(1.-tint.a));
+        }
+        #endif
         col+=tint.a*vec3(.17,.1,.025);
         float fog=smoothstep(23.,147.,d)+.38*smoothstep(36.,70.,d)*exp(-.16*max(0.,world.y));
         col=mix(col,mist,min(.95,fog)*(1.-.55*tint.a));
@@ -688,10 +701,11 @@
       const vapor=uniform('steam')
       const lift=uniform('scoop'),travel=uniform('travel')
       const contacts=uniform('contacts')
-      const displayLight=uniform('displayLight')
-      return {program,point,pigment,eye,right,up,forward,lens,pass,night,twilight,b,w,study,lakeFocus,beat,vapor,lift,travel,contacts,displayLight}
+      const displayLight=uniform('displayLight'),sideLight=uniform('rake')
+      return {program,point,pigment,eye,right,up,forward,lens,pass,night,twilight,b,w,study,lakeFocus,beat,vapor,lift,travel,contacts,displayLight,sideLight}
     }
-    const shared=pipeline('')
+    const canRake=!!gl.getExtension('OES_standard_derivatives')
+    const shared=pipeline(canRake?'#extension GL_OES_standard_derivatives : enable\n#define RAKE\n':'')
     let distant
     const buffers=[gl.createBuffer(),gl.createBuffer(),gl.createBuffer()]
     const counts=[]
@@ -702,8 +716,8 @@
     }
     upload(2,new Float32Array([-1,-1,0,0,0,0,0, 3,-1,0,0,0,0,0, -1,3,0,0,0,0,0]))
     let previous,mesh,lastPose,lastAnswer
-    return function render({view,facade,item,angle,hour,zoom,cross=0,bloom=0,wind=0,dance=null,answer=reedScore.answer,steam=null,scoop=0,roll=0}){
-      const {program,point,pigment,eye,right,up,forward,lens,pass,night,twilight,b,w,study,lakeFocus,beat,vapor,lift,travel,contacts,displayLight}=
+    function render({view,rake=0,facade,item,angle,hour,zoom,cross=0,bloom=0,wind=0,dance=null,answer=reedScore.answer,steam=null,scoop=0,roll=0}){
+      const {program,point,pigment,eye,right,up,forward,lens,pass,night,twilight,b,w,study,lakeFocus,beat,vapor,lift,travel,contacts,displayLight,sideLight}=
         view==='lake'?(distant??=pipeline('#define DISTANT\n')):shared
       gl.useProgram(program)
       function draw(i,mode){
@@ -759,6 +773,7 @@
       gl.uniform3f(forward,-s*v,-u,-c*v)
       gl.uniform2f(lens,f/aspect,f)
       gl.uniform1f(night,hour===0?1:0)
+      gl.uniform1f(sideLight,market?rake:0)
       gl.uniform3f(displayLight,x,market&&hour===0?3.25:0,z)
       gl.uniform2f(twilight,hour===17.55?1:0,hour===6.42?1:0)
       gl.clear(gl.DEPTH_BUFFER_BIT)
@@ -790,5 +805,7 @@
       gl.disable(gl.BLEND)
       if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR) throw Error('WebGL drawing failed')
     }
+    render.canRake=canRake
+    return render
   }
 })()
