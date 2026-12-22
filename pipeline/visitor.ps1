@@ -10,7 +10,9 @@ $before = $env:JLS_PHASE
 try {
     foreach ($phase in 'import','verify') {
         $env:JLS_PHASE = $phase
-        $render = if ($phase -eq 'verify') { @('-nullrhi','-NoShaderCompile') } else { @('-AllowCommandletRendering','-RenderOffscreen') }
+        # Both passes inspect the compiled hair sampler. NullRHI cannot
+        # enumerate the material's used textures after reloading the assets.
+        $render = @('-AllowCommandletRendering','-RenderOffscreen')
         $log = & $editor $project -run=pythonscript "-script=$PSScriptRoot\import_traveller.py" -unattended -nosplash -NoSound @render -NoP4 -NoLiveCoding -stdout -FullStdOutLogOutput -NoCrashDialog "-DDC=(InstalledEnginePak,GalleryCache=Local(Path=$cache,UnusedFileAge=7,DeprecationWarning=false))" -NoZenAutoLaunch -NoTraceServer -NoMessaging 2>&1
         $status = $LASTEXITCODE
         $log | Select-String 'JLS_READY|Error:|Success -|FBXImport: Warning'

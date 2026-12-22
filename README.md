@@ -13,7 +13,7 @@ The traveller greets you on arrival. Press Space after the gesture settles to re
 ![The traveller at the gate](studies/Native-Gallery.png)
 ![Moon courtyard](studies/Native-Court.png)
 
-[Watch both visitors in the same Windows gallery](studies/Winter-Bell.mp4). The Keeper uses a 21-bone FBX, two facial controls, vertex colors and an original five-second chime. Esc returns from portrait to the gate, from the Keeper to the traveller and from there exits. Add -KeeperTour to the two tour arguments above to record 360 BellJourney frames, including an early replay request, portrait, second gesture and return. Save prior frames first. The capture is silent. Device audio and manual input need separate checks. The other legacy exhibits are still pending. The automated Shipping tour captured the greeting, portrait, court and return. Manual controls, performance and artistic acceptance remain open.
+[Watch both visitors in the same Windows gallery](studies/Winter-Bell.mp4). The Keeper uses a 25-bone FBX, four facial controls, a directional hair texture, vertex colors and an original five-second chime. Esc returns from portrait to the gate, from the Keeper to the traveller and from there exits. Add -KeeperTour to the two tour arguments above to record 360 BellJourney frames, including an early replay request, portrait, second gesture and return. Save prior frames first. The capture is silent. Device audio and manual input need separate checks. The other legacy exhibits are still pending. The automated Shipping tour captured the greeting, portrait, court and return. Manual controls, performance and artistic acceptance remain open.
 
 ### Rebuild on Windows x64
 

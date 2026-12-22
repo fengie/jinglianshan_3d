@@ -6,6 +6,28 @@ import unreal as ue
 
 folder = "/Game/Generated/Visitor"
 verify = os.environ.get("JLS_PHASE") == "verify"
+def fibre_texture():
+    path=Path(__file__).with_name("IndigoFibre.png")
+    digest=hashlib.sha256(path.read_bytes()).hexdigest()
+    dest=folder+"/IndigoFibre"
+    if not verify and not ue.EditorAssetLibrary.does_asset_exist(dest):
+        task=ue.AssetImportTask()
+        for key,value in dict(filename=str(path),destination_path=folder,
+                              automated=True,replace_existing=False,save=False).items():
+            task.set_editor_property(key,value)
+        ue.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+        image=ue.load_asset(dest)
+        if not isinstance(image,ue.Texture2D):
+            raise ValueError("Missing hair texture")
+        ue.EditorAssetLibrary.set_metadata_tag(image,"SourceDigest",digest)
+        if not ue.EditorAssetLibrary.save_loaded_asset(image,only_if_is_dirty=False):
+            raise ValueError("Hair texture save failed")
+    image=ue.load_asset(dest)
+    if not isinstance(image,ue.Texture2D) or ue.EditorAssetLibrary.get_metadata_tag(image,"SourceDigest")!=digest:
+        raise ValueError("Stale hair texture. Regenerate in a clean workspace.")
+    return image
+
+
 def make_dye(name, roughness):
     library = ue.MaterialEditingLibrary
     material = ue.AssetToolsHelpers.get_asset_tools().create_asset(
@@ -13,7 +35,11 @@ def make_dye(name, roughness):
     if not material:
         raise RuntimeError("Expected a clean generated asset folder")
     material.set_editor_property("two_sided", True)
-    dye = library.create_material_expression(material, ue.MaterialExpressionVertexColor, -400, -100)
+    if name=="Indigo_locks":
+        dye=library.create_material_expression(material,ue.MaterialExpressionTextureSample,-400,-100)
+        dye.set_editor_property("texture",fibre_texture())
+    else:
+        dye = library.create_material_expression(material, ue.MaterialExpressionVertexColor, -400, -100)
     matte = library.create_material_expression(material, ue.MaterialExpressionConstant, -400, 150)
     matte.set_editor_property("r", roughness)
     for node, prop in ((dye, ue.MaterialProperty.MP_BASE_COLOR), (matte, ue.MaterialProperty.MP_ROUGHNESS)):
@@ -57,7 +83,10 @@ def import_character(name, expression, length, bones):
     if anim.get_editor_property("skeleton") != mesh.get_editor_property("skeleton"):
         raise ValueError("Mismatched skeleton")
     morphs = {target.get_name() for target in mesh.get_editor_property("morph_targets")}
-    if not {"Blink", expression} <= morphs:
+    required = {"Blink", expression}
+    if name == "Keeper":
+        required.update(("Notice", "Delight"))
+    if not required <= morphs:
         raise ValueError(f"Missing expression controls, found {sorted(morphs)}")
     duration = anim.get_play_length()
     if abs(duration - length) > .04:
@@ -67,25 +96,28 @@ def import_character(name, expression, length, bones):
     if component.get_num_bones() != bones or str(component.get_bone_name(0)) != "Root":
         raise ValueError(f"Wrong hierarchy {component.get_num_bones()} {component.get_bone_name(0)}")
     slots = mesh.get_editor_property("materials")
-    if len(slots) != 2:
-        raise ValueError(f"Expected two dye slots, found {len(slots)}")
+    expected={"Woven_jade","Brushed_enamel"}
+    if name=="Keeper":
+        expected.add("Indigo_locks")
+    if len(slots)!=len(expected) or {str(s.get_editor_property("imported_material_slot_name")).replace(" ","_") for s in slots}!=expected:
+        raise ValueError(f"Expected {sorted(expected)}, found {len(slots)} surface slots")
     for i, slot in enumerate(slots):
         key = str(slot.get_editor_property("imported_material_slot_name")).replace(" ", "_")
-        if key not in ("Woven_jade", "Brushed_enamel"):
-            raise ValueError(f"Unrecognized surface {key}")
         if verify:
             material = slot.get_editor_property("material_interface")
             if not material or material.get_name() != key or not material.get_editor_property("two_sided"):
                 raise ValueError(f"Missing dye {key}, got {material}")
         else:
             material = ue.load_asset(folder + "/" + key) if ue.EditorAssetLibrary.does_asset_exist(folder + "/" + key) else make_dye(
-                key, .86 if key == "Brushed_enamel" else .5)
+                key, {"Brushed_enamel":.86,"Indigo_locks":.61,"Woven_jade":.5}[key])
             material.set_editor_property("used_with_skeletal_mesh", True)
             material.set_editor_property("used_with_morph_targets", True)
             slot.set_editor_property("material_interface", material)
             slots[i] = slot
             if not ue.EditorAssetLibrary.save_loaded_asset(material, only_if_is_dirty=False):
                 raise RuntimeError(key)
+        if key=="Indigo_locks" and fibre_texture() not in ue.MaterialEditingLibrary.get_used_textures(material):
+            raise ValueError("Missing hair sampler")
     if not verify:
         mesh.set_editor_property("materials", slots)
         ue.EditorAssetLibrary.set_metadata_tag(mesh, "SourceDigest", digest)
@@ -96,7 +128,7 @@ def import_character(name, expression, length, bones):
 
 
 import_character("Traveller", "Welcome", 3.0, 26)
-import_character("Keeper", "FollowLight", 5.0, 21)
+import_character("Keeper", "FollowLight", 5.0, 25)
 
 sound_path = folder + "/Chimes"
 wav = Path(__file__).resolve().with_name("Chimes.wav")

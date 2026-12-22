@@ -308,6 +308,8 @@ void AGalleryMode::Tick(float Delta)
         const float Blink=FMath::Max(FMath::Max(Close(Age-.2f,.10f,.17f,.31f),Close(Age-2.1f,.09f,.18f,.35f)),FMath::Max(Close(Age-3.49f,.10f,.15f,.32f),Age>5.f?IdleLids:0.f));
         Visitor->SetMorphTarget(TEXT("Blink"),Blink);
         Visitor->SetMorphTarget(TEXT("FollowLight"),Close(Age-.21f,.33f,2.79f,3.54f)*(1-Blink));
+        Visitor->SetMorphTarget(TEXT("Notice"),Close(Age-.12f,.37f,.93f,1.66f));
+        Visitor->SetMorphTarget(TEXT("Delight"),Close(Age-1.48f,.57f,1.78f,3.15f));
     } else {
     Visitor->SetMorphTarget(TEXT("Blink"),FMath::Max(BowLids,IdleLids));
     Visitor->SetMorphTarget(TEXT("Welcome"),Welcome);
@@ -336,7 +338,18 @@ void AGalleryMode::Tick(float Delta)
     double Yaw=Angle+.045*sin(Time*.4);
     double Distance=View==0?534:View==1?254:860;
     FVector Aim(0,0,View==1?151:View==2?154:101);
-    if(bKeeper && View!=2){ Distance=View==1?218:454; Aim.Z=View==1?146:88; if(View==1) Aim.Y=15*Close(Age-.4f,1.1f,2.5f,3.8f); }
+    if(bKeeper && View!=2){
+        Distance=View==1?154:454;
+        Aim.Z=View==1?148:88;
+        if(View==1){
+            // The lifted glove travels toward negative world Y. Share
+            // the portrait between it and the face until the arm lowers.
+            const float Reach=Close(Age-.48f,1.05f,2.64f,3.76f);
+            Aim.Y=-30*Reach;
+            Distance+=20*Reach;
+            Yaw-=.24*Reach;
+        }
+    }
     FVector Eye(Distance*cos(Yaw),Distance*sin(Yaw),View==1?166:View==2?182:125);
     Lens->SetActorLocationAndRotation(Eye,(Aim-Eye).Rotation());
     Petals->SetVisibility(bWind);
