@@ -18,6 +18,12 @@ public:
     float Angle = 0;
     float LastBow = -10;
     bool bWind = true;
+    bool bKeeper = false;
+    bool bKeeperTour = false;
+    UPROPERTY() TObjectPtr<class USkeletalMesh> IceCostume;
+    UPROPERTY() TObjectPtr<class UAnimSequence> Frost;
+    UPROPERTY() TObjectPtr<class USoundWave> Chimes;
+    UPROPERTY() TObjectPtr<class UAudioComponent> Player;
     bool bTour = false;
     int32 Step = 0;
     int32 FilmFrame = -1;

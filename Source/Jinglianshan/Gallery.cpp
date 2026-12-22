@@ -1,4 +1,7 @@
 #include "Gallery.h"
+#include "Kismet/GameplayStatics.h"
+#include "Components/AudioComponent.h"
+#include "Sound/SoundWave.h"
 #include "Animation/AnimSequence.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
@@ -54,14 +57,18 @@ void AGalleryMode::BeginPlay()
     Greeting=LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Generated/Visitor/Traveller_Anim.Traveller_Anim"));
     UWorld* W=GetWorld();
     auto* PC=W->GetFirstPlayerController();
+    IceCostume=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Generated/Visitor/Keeper.Keeper"));
+    Frost=LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Generated/Visitor/Keeper_Anim.Keeper_Anim"));
+    Chimes=LoadObject<USoundWave>(nullptr,TEXT("/Game/Generated/Visitor/Chimes.Chimes"));
     if (!PC || !Costume || !Greeting || !Box || !Orb || !Round || !Paint || !Glow) return;
     bTour=FParse::Param(FCommandLine::Get(),TEXT("GalleryTour"));
+    bKeeperTour=bTour && FParse::Param(FCommandLine::Get(),TEXT("KeeperTour"));
     if(bTour && FParse::Param(FCommandLine::Get(),TEXT("GalleryFilm"))){
         FApp::SetFixedDeltaTime(1.0 / 30.0);
         FApp::SetUseFixedTimeStep(true);
         FilmFrame=0;
     }
-    if(!Costume->FindMorphTarget(TEXT("Blink")) || !Costume->FindMorphTarget(TEXT("Welcome"))){
+    if(!IceCostume || !Frost || !Chimes || !IceCostume->FindMorphTarget(TEXT("FollowLight")) || !IceCostume->FindMorphTarget(TEXT("Blink")) || !Costume->FindMorphTarget(TEXT("Blink")) || !Costume->FindMorphTarget(TEXT("Welcome"))){
         UE_LOG(LogTemp,Error,TEXT("JLS_MISSING_EXPRESSION"));
         if(bTour) UKismetSystemLibrary::QuitGame(this,PC,EQuitPreference::Quit,false);
         return;
@@ -242,12 +249,12 @@ void AGalleryMode::Tick(float Delta)
     auto* PC=GetWorld()->GetFirstPlayerController();
     if(!PC) return;
     Time+=Delta;
-    if(bTour && ((Time-Delta<1 && Time>=1) || (Time-Delta<4 && Time>=4))){
+    if(bTour && !bKeeper && ((Time-Delta<1 && Time>=1) || (Time-Delta<4 && Time>=4))){
         for(FName Bone:{FName("Root"),FName("Head"),FName("Foot_L")})
             UE_LOG(LogTemp,Display,TEXT("JLS_BONE %s %s"),*Bone.ToString(),*Visitor->GetSocketTransform(Bone).ToString());
         UE_LOG(LogTemp,Display,TEXT("JLS_RENDER %s %d"),*Visitor->Bounds.GetBox().ToString(),Visitor->WasRecentlyRendered());
     }
-    if (bTour && Time>.2f && Time<7.4f){
+    if (bTour && !bKeeper && Time>.2f && Time<7.4f){
         const FVector Head=Visitor->GetSocketLocation(TEXT("Head"));
         const FVector Foot=Visitor->GetSocketLocation(TEXT("Foot_L"));
         if (Head.ContainsNaN() || Foot.ContainsNaN() || Head.Z-Foot.Z<125 || Head.Z-Foot.Z>159 || FMath::Abs(Foot.Z-7)>1){
@@ -257,16 +264,38 @@ void AGalleryMode::Tick(float Delta)
         }
     }
     auto Key=[PC](FKey K){return PC->WasInputKeyJustPressed(K);};
-    auto Bow=[this](){
-        if(Time-LastBow<Greeting->GetPlayLength()) return;
-        Visitor->PlayAnimation(Greeting,false);
+    auto Perform=[this](){
+        auto* Clip=bKeeper ? Frost.Get() : Greeting.Get();
+        if(Time-LastBow<Clip->GetPlayLength()) return;
+        Visitor->PlayAnimation(Clip,false);
+        if(IsValid(Player)) Player->Stop();
+        if(bKeeper) Player=UGameplayStatics::SpawnSound2D(this,Chimes,.65f);
         LastBow=Time;
-        UE_LOG(LogTemp,Display,TEXT("JLS_BOW"));
     };
+    auto Switch=[this,&Perform](){
+        Visitor->Stop();
+        Visitor->ClearMorphTargets();
+        bKeeper=!bKeeper;
+        Visitor->SetSkeletalMeshAsset(bKeeper ? IceCostume.Get() : Costume.Get());
+        Visitor->SetRelativeLocation(FVector(0,0,bKeeper?.4:-5.));
+        Select(0);
+        LastBow=-10;
+        Perform();
+    };
+    if(bKeeperTour){
+        if(Step==0 && Time>.45f){ Switch(); Step++; }
+        else if(Step==1 && Time>1.45f){ Perform(); Step++; }
+        else if(Step==2 && Time>2.35f){ Select(1); Step++; }
+        else if(Step==3 && Time>5.6f){ Perform(); Step++; }
+        else if(Step==4 && Time>6.3f){ Select(0); Step++; }
+        else if(Step==5 && Time>10.85f){ Switch(); Step++; }
+        else if(Step==6 && Time>12.2f){ UKismetSystemLibrary::QuitGame(this,PC,EQuitPreference::Quit,false); Step++; }
+    }
+    if(Key(EKeys::Four)) Switch();
     if(Key(EKeys::One)||Key(EKeys::BackSpace)) Select(0);
     if(Key(EKeys::Two)) Select(1);
     if(Key(EKeys::Three)) Select(2);
-    if(Key(EKeys::SpaceBar)) Bow();
+    if(Key(EKeys::SpaceBar)) Perform();
     // Lower the gaze into the bow. Meet the visitor with a smile on the rise.
     const float Age=Time-LastBow;
     const auto Close=[](float T,float Shut,float Hold,float Open){
@@ -275,14 +304,21 @@ void AGalleryMode::Tick(float Delta)
     const float BowLids=Close(Age-.52f,.15f,1.02f,1.24f);
     const float IdleLids=Age<3.f ? 0.f : Close(FMath::Fmod(Age-3.f,4.63f)-1.07f,.08f,.12f,.27f);
     const float Welcome=FMath::SmoothStep(1.72f,2.84f,Age)*( .86f+.12f*FMath::Sin(Age*1.81f));
+    if(bKeeper){
+        const float Blink=FMath::Max(FMath::Max(Close(Age-.2f,.10f,.17f,.31f),Close(Age-2.1f,.09f,.18f,.35f)),FMath::Max(Close(Age-3.49f,.10f,.15f,.32f),Age>5.f?IdleLids:0.f));
+        Visitor->SetMorphTarget(TEXT("Blink"),Blink);
+        Visitor->SetMorphTarget(TEXT("FollowLight"),Close(Age-.21f,.33f,2.79f,3.54f)*(1-Blink));
+    } else {
     Visitor->SetMorphTarget(TEXT("Blink"),FMath::Max(BowLids,IdleLids));
     Visitor->SetMorphTarget(TEXT("Welcome"),Welcome);
+    }
     if(Key(EKeys::W)) bWind=!bWind;
     if(Key(EKeys::Escape)){
         if(View) Select(0);
+        else if(bKeeper) Switch();
         else UKismetSystemLibrary::QuitGame(this,PC,EQuitPreference::Quit,false);
     }
-    if(bTour){
+    if(bTour && !bKeeperTour){
         if(Step==0 && Time>.35f){ Step++; }
         else if(Step==1 && Time>1.75f){ FScreenshotRequest::RequestScreenshot(TEXT("Gate.png"),true,false); Step++; }
         else if(Step==2 && Time>3.6f){ Select(1); Step++; }
@@ -294,12 +330,13 @@ void AGalleryMode::Tick(float Delta)
         else if(Step==8 && Time>8.25f){ UKismetSystemLibrary::QuitGame(this,PC,EQuitPreference::Quit,false); Step++; }
     }
     Angle=FMath::Clamp(Angle+Delta*(PC->IsInputKeyDown(EKeys::Right)-PC->IsInputKeyDown(EKeys::Left))*.65f,-.55f,.55f);
-    if(FilmFrame>=0 && FilmFrame<240){
-        FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("Journey%03d.png"),FilmFrame++),true,false);
+    if(FilmFrame>=0 && FilmFrame<(bKeeperTour?360:240)){
+        FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("%sJourney%03d.png"),bKeeperTour?TEXT("Bell"):TEXT(""),FilmFrame++),true,false);
     }
     double Yaw=Angle+.045*sin(Time*.4);
     double Distance=View==0?534:View==1?254:860;
     FVector Aim(0,0,View==1?151:View==2?154:101);
+    if(bKeeper && View!=2){ Distance=View==1?218:454; Aim.Z=View==1?146:88; if(View==1) Aim.Y=15*Close(Age-.4f,1.1f,2.5f,3.8f); }
     FVector Eye(Distance*cos(Yaw),Distance*sin(Yaw),View==1?166:View==2?182:125);
     Lens->SetActorLocationAndRotation(Eye,(Aim-Eye).Rotation());
     Petals->SetVisibility(bWind);
@@ -324,8 +361,8 @@ void AGalleryDisplay::DrawHUD()
     DrawRect(Back,34*S,34*S,310*S,78*S);
     DrawRect(Dye(Gold),34*S,34*S,4*S,78*S);
     DrawText(TEXT("J I N G L I A N S H A N"),Dye(Gold),55*S,46*S,GEngine->GetSmallFont(),1.13f*S);
-    DrawText(Mode->View==1?TEXT("Portrait"):Mode->View==2?TEXT("Moon courtyard"):TEXT("Sun Loom traveller"),Cream,54*S,70*S,GEngine->GetLargeFont(),1.1f*S);
+    DrawText(Mode->View==1?TEXT("Portrait"):Mode->View==2?TEXT("Moon courtyard"):Mode->bKeeper?TEXT("Winter Bell Keeper"):TEXT("Sun Loom traveller"),Cream,54*S,70*S,GEngine->GetLargeFont(),1.1f*S);
     DrawRect(Back,0,H-56*S,Canvas->SizeX,56*S);
-    DrawText(TEXT("1   Gate          2   Portrait          3   Court          Space   Bow          Arrows   Orbit          W   Wind          Esc   Back / exit"),
+    DrawText(TEXT("1   Gate          2   Portrait          3   Court          4   Switch traveller          Space   Gesture          Arrows   Orbit          W   Wind          Esc   Back / exit"),
         Cream,40*S,H-38*S,GEngine->GetMediumFont(),1.12f*S);
 }

@@ -2,7 +2,7 @@
 
 ## Windows gallery · Unreal Engine 5.9
 
-Extract the entire Windows ZIP and open Jinglianshan.exe. Press Space to greet the traveller. Use 1 for the gate, 2 for a portrait and 3 for the courtyard. Hold the left or right arrow to orbit. W toggles petals. Esc returns to the gate or exits from there.
+Extract the entire Windows ZIP and open Jinglianshan.exe. Press 4 to switch between the Sun Loom traveller and the Winter Bell Keeper. Space repeats their gesture once it finishes. Use 1 for the gate, 2 for a portrait and 3 for the courtyard. Hold the left or right arrow to orbit. W toggles petals. Esc returns to the gate or exits from there.
 
 [Watch the eight-second Windows gallery tour](studies/Native-Journey.mp4)
 
@@ -13,7 +13,7 @@ The traveller greets you on arrival. Press Space after the gesture settles to re
 ![The traveller at the gate](studies/Native-Gallery.png)
 ![Moon courtyard](studies/Native-Court.png)
 
-This first playable native study covers the traveller and courtyard. The other legacy exhibits and sound are still pending. The automated Shipping tour captured the greeting, portrait, court and return. Manual controls, performance and artistic acceptance remain open.
+[Watch both visitors in the same Windows gallery](studies/Winter-Bell.mp4). The Keeper uses a 21-bone FBX, two facial controls, vertex colors and an original five-second chime. Esc returns from portrait to the gate, from the Keeper to the traveller and from there exits. Add -KeeperTour to the two tour arguments above to record 360 BellJourney frames, including an early replay request, portrait, second gesture and return. Save prior frames first. The capture is silent. Device audio and manual input need separate checks. The other legacy exhibits are still pending. The automated Shipping tour captured the greeting, portrait, court and return. Manual controls, performance and artistic acceptance remain open.
 
 ### Rebuild on Windows x64
 
@@ -25,7 +25,7 @@ Use a clean checkout, Unreal 5.9, Visual Studio 2026 with a supported MSVC tools
 
 Add -CheckOnly to inspect existing Windows firewall decisions without starting the engine. This local workflow checks exact executable paths for both protocols on private and public profiles. It accepts explicit blocks. It stops on missing decisions and never edits firewall rules. Keep build acceleration on loopback and automatic trace server startup off. Engine trace control can still listen independently.
 
-The script builds the editor, imports the original painted 26-bone FBX, reloads it in a second process, then runs [BuildCookRun](https://dev.epicgames.com/documentation/unreal-engine/build-operations-cooking-packaging-deploying-and-running-projects-in-unreal-engine?lang=en-US) with local file cooking. Keep generated assets and the seven-day local DDC outside Git. A stale digest requires clean regeneration. Unreal rebuilt the FBX bind pose on first import.
+The script builds the editor, imports both original painted FBXs and Chimes.wav, reloads them in a second process, then runs [BuildCookRun](https://dev.epicgames.com/documentation/unreal-engine/build-operations-cooking-packaging-deploying-and-running-projects-in-unreal-engine?lang=en-US) with local file cooking. Keep generated assets and the seven-day local DDC outside Git. A stale digest requires clean regeneration. Unreal rebuilt the FBX bind pose on first import.
 
 ## Previous gallery for recovery
 
