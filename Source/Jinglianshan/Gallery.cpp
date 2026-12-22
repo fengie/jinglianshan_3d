@@ -77,6 +77,7 @@ void AGalleryMode::BeginPlay()
     PC->bAutoManageActiveCameraTarget=false;
     PC->SetViewTarget(Lens);
     PC->bShowMouseCursor=false;
+    if(!bTour) PC->SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false));
     auto* Cam=Lens->GetCameraComponent();
     Cam->bConstrainAspectRatio=false;
     Cam->SetFieldOfView(49);
@@ -99,13 +100,17 @@ void AGalleryMode::BeginPlay()
     LastBow=0;
     UE_LOG(LogTemp,Display,TEXT("JLS_VISITOR bounds %s"),*Visitor->Bounds.GetBox().ToString());
 
+    Scenery=NewObject<USceneComponent>(Stage);
+    Scenery->SetupAttachment(Root);
+    Scenery->RegisterComponent();
+
     // Shared mesh and pigment groups keep repetition out of actor tick.
     TMap<uint64,UInstancedStaticMeshComponent*> Groups;
     auto Group=[&](UStaticMesh* Shape,uint32 Tint,bool Lit=false){
         uint64 Key=uint64(Tint)+(uint64(Shape==Box?1:Shape==Orb?2:3)<<32)+(uint64(Lit)<<36);
         if(auto** Found=Groups.Find(Key)) return *Found;
         auto* C=NewObject<UInstancedStaticMeshComponent>(Stage);
-        C->SetupAttachment(Root);
+        C->SetupAttachment(Scenery);
         C->SetStaticMesh(Shape);
         C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         C->SetCastShadow(!Lit);
@@ -238,7 +243,8 @@ void AGalleryMode::BeginPlay()
 void AGalleryMode::Select(int32 Index)
 {
     View=Index;
-    Angle=0;
+    Inspection.Reset();
+    Scenery->SetVisibility(true,true);
     UE_LOG(LogTemp,Display,TEXT("JLS_VIEW %d"),View);
 }
 
@@ -331,11 +337,12 @@ void AGalleryMode::Tick(float Delta)
         else if(Step==7 && Time>7.45f){ FScreenshotRequest::RequestScreenshot(TEXT("Return.png"),true,false); Step++; }
         else if(Step==8 && Time>8.25f){ UKismetSystemLibrary::QuitGame(this,PC,EQuitPreference::Quit,false); Step++; }
     }
-    Angle=FMath::Clamp(Angle+Delta*(PC->IsInputKeyDown(EKeys::Right)-PC->IsInputKeyDown(EKeys::Left))*.65f,-.55f,.55f);
+    const bool ResetView=!bTour && Key(EKeys::R);
+    if(ResetView) Select(View);
     if(FilmFrame>=0 && FilmFrame<(bKeeperTour?360:240)){
         FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("%sJourney%03d.png"),bKeeperTour?TEXT("Bell"):TEXT(""),FilmFrame++),true,false);
     }
-    double Yaw=Angle+.045*sin(Time*.4);
+    double Yaw=.045*sin(Time*.4);
     double Distance=View==0?534:View==1?254:860;
     FVector Aim(0,0,View==1?151:View==2?154:101);
     if(bKeeper && View!=2){
@@ -351,6 +358,30 @@ void AGalleryMode::Tick(float Delta)
         }
     }
     FVector Eye(Distance*cos(Yaw),Distance*sin(Yaw),View==1?166:View==2?182:125);
+    if(!bTour && !ResetView){
+        double X=0,Y=0;
+        PC->GetInputMouseDelta(X,Y);
+        const bool Pan=PC->IsInputKeyDown(EKeys::RightMouseButton) || PC->IsInputKeyDown(EKeys::MiddleMouseButton);
+        const bool Orbit=!Pan && PC->IsInputKeyDown(EKeys::LeftMouseButton);
+        const int Arrow=PC->IsInputKeyDown(EKeys::Right)-PC->IsInputKeyDown(EKeys::Left);
+        const double Wheel=PC->GetInputAnalogKeyState(EKeys::MouseWheelAxis);
+        const bool WasActive=Inspection.Active;
+        const FVector Offset=Eye-Aim;
+        // Mouse axes include Unreal's default 0.07 sensitivity.
+        Inspection.Move(Offset.Size2D(),Offset.Z,atan2(Offset.Y,Offset.X),
+                        Arrow*Delta*.65 + (Orbit ? X*.08 : 0),Orbit ? -Y*.08 : 0,
+                        Wheel,Pan ? -X*.012 : 0,Pan ? -Y*.012 : 0);
+        if(Inspection.Active){
+            if(!WasActive){
+                InspectionOrigin=Aim;
+                Scenery->SetVisibility(false,true);
+            }
+            const FRotator Rotation(-FMath::RadiansToDegrees(Inspection.Elevation),
+                                    FMath::RadiansToDegrees(Inspection.Azimuth)+180.,0);
+            Aim=InspectionOrigin+Rotation.RotateVector(FVector(0,Inspection.Across,Inspection.Above));
+            Eye=Aim-Rotation.Vector()*Inspection.Radius;
+        }
+    }
     Lens->SetActorLocationAndRotation(Eye,(Aim-Eye).Rotation());
     Petals->SetVisibility(bWind);
     if(bWind) for(int I=0;I<72;I++){
@@ -375,6 +406,11 @@ void AGalleryDisplay::DrawHUD()
     DrawRect(Dye(Gold),34*S,34*S,4*S,78*S);
     DrawText(TEXT("J I N G L I A N S H A N"),Dye(Gold),55*S,46*S,GEngine->GetSmallFont(),1.13f*S);
     DrawText(Mode->View==1?TEXT("Portrait"):Mode->View==2?TEXT("Moon courtyard"):Mode->bKeeper?TEXT("Winter Bell Keeper"):TEXT("Sun Loom traveller"),Cream,54*S,70*S,GEngine->GetLargeFont(),1.1f*S);
+    if(!Mode->bTour){
+        DrawRect(Back,0,H-88*S,Canvas->SizeX,32*S);
+        DrawText(TEXT("Drag   Orbit          Wheel   Zoom          Right or middle drag   Pan          R   Reset view"),
+            Cream,40*S,H-80*S,GEngine->GetMediumFont(),1.12f*S);
+    }
     DrawRect(Back,0,H-56*S,Canvas->SizeX,56*S);
     DrawText(TEXT("1   Gate          2   Portrait          3   Court          4   Switch traveller          Space   Gesture          Arrows   Orbit          W   Wind          Esc   Back / exit"),
         Cream,40*S,H-38*S,GEngine->GetMediumFont(),1.12f*S);

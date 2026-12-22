@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/HUD.h"
+#include "Inspection.h"
 #include "Gallery.generated.h"
 
 UCLASS()
@@ -15,7 +16,9 @@ public:
     void Select(int32 Index);
     int32 View = 0;
     float Time = 0;
-    float Angle = 0;
+    FGalleryInspection Inspection;
+    FVector InspectionOrigin;
+    UPROPERTY() TObjectPtr<class USceneComponent> Scenery;
     float LastBow = -10;
     bool bWind = true;
     bool bKeeper = false;

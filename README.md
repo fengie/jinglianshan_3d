@@ -2,7 +2,7 @@
 
 ## Windows gallery · Unreal Engine 5.9
 
-Extract the entire Windows ZIP and open Jinglianshan.exe. Press 4 to switch between the Sun Loom traveller and the Winter Bell Keeper. Space repeats their gesture once it finishes. Use 1 for the gate, 2 for a portrait and 3 for the courtyard. Hold the left or right arrow to orbit. W toggles petals. Esc returns to the gate or exits from there.
+Extract the entire Windows ZIP and open Jinglianshan.exe. Press 4 to switch between the Sun Loom traveller and the Winter Bell Keeper. Space repeats their gesture once it finishes. Use 1 for the gate, 2 for a portrait and 3 for the courtyard. Left-drag to turn and tilt, scroll to zoom, and right-drag or middle-drag to pan. The courtyard clears for inspection. Hold the left or right arrow to orbit. R restores the current view and scenery. W toggles petals. Esc returns to the gate or exits from there.
 
 [Watch the eight-second Windows gallery tour](studies/Native-Journey.mp4)
 
@@ -68,3 +68,7 @@ For a listening comparison, run `node PATH/listen.cjs answer` and `node PATH/lis
 From a clean checkout use Node 22 and Python 3.11 or later. Run `python -B verify.py`, `node test.cjs`, then `npm ci --ignore-scripts` and `npx --no-install playwright install chromium`. From an empty output directory run `python -B PATH/package.py` and `node PATH/playtest.cjs Jinglianshan3D.html REVISION` with the checkout path and exact Git revision. The release workflow verifies the downloaded bytes. Browser checks cover input, image changes, detour recovery, narrow layout and a simulated graphics loss. They cannot establish artistic quality or performance on a player device.
 
 The old runner was retired when the project changed purpose. Use [the archived version](https://github.com/fengie/jinglianshan_3d/tree/7fca19e6b387c4c6cfe5a04c49b26eebfc79b421) only to recover its source or reproduce historical receipts. Never score a gallery run with the old jump test.
+
+### Native camera design
+
+At 80e25bb the arrow keys reach only a narrow arc. Extending it alone would put the courtyard walls and pillars between the lens and the visitor. Follow the [OrbitControls](https://threejs.org/docs/pages/OrbitControls.html) upright orbit and screen pan convention using [Unreal mouse deltas](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/Engine/APlayerController/GetInputMouseDelta) in the existing camera tick. No imported code, assets or added camera actors. Keep both visitors in frame through a full turn, isolate them from the set during manual inspection, then restore the authored camera and set. Check tours separately from manual input and performance.
