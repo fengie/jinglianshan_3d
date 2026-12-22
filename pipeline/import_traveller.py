@@ -86,4 +86,21 @@ if not verify:
     for asset in (mesh.get_editor_property("skeleton"), anim, mesh):
         if not ue.EditorAssetLibrary.save_loaded_asset(asset, only_if_is_dirty=False):
             raise RuntimeError(asset.get_path_name())
+light_path = folder + "/SilkLight"
+if not verify and not ue.EditorAssetLibrary.does_asset_exist(light_path):
+    light = ue.AssetToolsHelpers.get_asset_tools().create_asset("SilkLight",folder,ue.Material,ue.MaterialFactoryNew())
+    light.set_editor_property("shading_model",ue.MaterialShadingModel.MSM_UNLIT)
+    light.set_editor_property("used_with_instanced_static_meshes", True)
+    library = ue.MaterialEditingLibrary
+    node = library.create_material_expression(light, ue.MaterialExpressionVectorParameter, -300, 0)
+    node.set_editor_property("parameter_name", "Color")
+    node.set_editor_property("default_value", ue.LinearColor(1,1,1,1))
+    if not library.connect_material_property(node, "", ue.MaterialProperty.MP_EMISSIVE_COLOR):
+        raise RuntimeError("Missing background colour input")
+    library.recompile_material(light)
+    if not ue.EditorAssetLibrary.save_loaded_asset(light, only_if_is_dirty=False):
+        raise RuntimeError("Background material save failed")
+light = ue.load_asset(light_path)
+if not light or not light.get_editor_property("used_with_instanced_static_meshes"):
+    raise ValueError("Background material cannot be instanced")
 ue.log(f"JLS_READY {mesh.get_path_name()} {anim.get_path_name()} {duration}")

@@ -1,16 +1,25 @@
 # Jinglianshan 3D
 
-## Native Windows migration
+## Windows gallery · Unreal Engine 5.9
 
-Jinglianshan.uproject is the Unreal Engine 5.9 gallery project. The first native production step imports the original Sun Loom traveller and verifies the saved animation and paint in a second editor process. This is an asset workflow. The playable Windows migration remains in progress.
+Extract the entire Windows ZIP and open Jinglianshan.exe. Press Space to greet the traveller. Use 1 for the gate, 2 for a portrait and 3 for the courtyard. Hold the left or right arrow to orbit. W toggles petals. Esc returns to the gate or exits from there.
 
-Run this from a clean checkout in PowerShell with the installed engine directory. Close the project before starting. The first offscreen render can spend several minutes compiling shaders.
+![The traveller bows at the gate](studies/Native-Gallery.png)
+![Moon courtyard](studies/Native-Court.png)
+
+This first playable native study covers the traveller and courtyard. The other legacy exhibits and sound are still pending. The automated Shipping tour captured the greeting, portrait, court and return. Manual controls, performance and artistic acceptance remain open.
+
+### Rebuild on Windows x64
+
+Use a clean checkout, Unreal 5.9, Visual Studio 2026 with a supported MSVC toolset (tested with 14.50), Windows SDK and Python 3.11+. Close the project. Set UE_SDKS_ROOT if using [AutoSDK](https://dev.epicgames.com/documentation/unreal-engine/using-the-autosdk-system-in-unreal-engine?lang=en-US). Use a new archive path.
 
 ~~~powershell
-./pipeline/visitor.ps1 -Engine "D:/Epic/UE_5.9/Engine"
+./pipeline/windows.ps1 -Engine "D:/Epic/UE_5.9/Engine" -Archive "D:/Exports/Jinglianshan3D-Windows.zip"
 ~~~
 
-The original pipeline/Traveller.fbx uses per-corner paint, two materials, a 26-bone rig and a three-second greeting. Source changes invalidate the generated visitor. Rebuild from a clean checkout if the digest changes. Keep generated assets, logs and the seven-day local cache (%LOCALAPPDATA%/Jinglianshan/DDC59) outside Git. This check does not test gameplay, frame times or packaging.
+Add -CheckOnly to inspect existing Windows firewall decisions without starting the engine. This local workflow checks exact executable paths for both protocols on private and public profiles. It accepts explicit blocks. It stops on missing decisions and never edits firewall rules. Keep build acceleration on loopback and automatic trace server startup off. Engine trace control can still listen independently.
+
+The script builds the editor, imports the original painted 26-bone FBX, reloads it in a second process, then runs [BuildCookRun](https://dev.epicgames.com/documentation/unreal-engine/build-operations-cooking-packaging-deploying-and-running-projects-in-unreal-engine?lang=en-US) with local file cooking. Keep generated assets and the seven-day local DDC outside Git. A stale digest requires clean regeneration. Unreal rebuilt the FBX bind pose on first import.
 
 ## Previous gallery for recovery
 
