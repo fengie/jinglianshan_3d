@@ -20,6 +20,7 @@ public:
     bool bWind = true;
     bool bTour = false;
     int32 Step = 0;
+    int32 FilmFrame = -1;
     UPROPERTY() TObjectPtr<class ACameraActor> Lens;
     UPROPERTY() TObjectPtr<class USkeletalMeshComponent> Visitor;
     UPROPERTY() TObjectPtr<class UAnimSequence> Greeting;

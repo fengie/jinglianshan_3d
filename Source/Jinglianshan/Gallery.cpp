@@ -17,6 +17,7 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Modules/ModuleManager.h"
+#include "Misc/App.h"
 #include "UObject/ConstructorHelpers.h"
 #include "UnrealClient.h"
 
@@ -55,6 +56,11 @@ void AGalleryMode::BeginPlay()
     auto* PC=W->GetFirstPlayerController();
     if (!PC || !Costume || !Greeting || !Box || !Orb || !Round || !Paint || !Glow) return;
     bTour=FParse::Param(FCommandLine::Get(),TEXT("GalleryTour"));
+    if(bTour && FParse::Param(FCommandLine::Get(),TEXT("GalleryFilm"))){
+        FApp::SetFixedDeltaTime(1.0 / 30.0);
+        FApp::SetUseFixedTimeStep(true);
+        FilmFrame=0;
+    }
     Lens=W->SpawnActor<ACameraActor>();
     PC->bAutoManageActiveCameraTarget=false;
     PC->SetViewTarget(Lens);
@@ -247,7 +253,7 @@ void AGalleryMode::Tick(float Delta)
     }
     auto Key=[PC](FKey K){return PC->WasInputKeyJustPressed(K);};
     auto Bow=[this](){
-        if(Time-LastBow<.25f) return;
+        if(Time-LastBow<Greeting->GetPlayLength()) return;
         Visitor->PlayAnimation(Greeting,false);
         LastBow=Time;
         UE_LOG(LogTemp,Display,TEXT("JLS_BOW"));
@@ -262,7 +268,7 @@ void AGalleryMode::Tick(float Delta)
         else UKismetSystemLibrary::QuitGame(this,PC,EQuitPreference::Quit,false);
     }
     if(bTour){
-        if(Step==0 && Time>.35f){ Bow(); Step++; }
+        if(Step==0 && Time>.35f){ Step++; }
         else if(Step==1 && Time>1.75f){ FScreenshotRequest::RequestScreenshot(TEXT("Gate.png"),true,false); Step++; }
         else if(Step==2 && Time>3.6f){ Select(1); Step++; }
         else if(Step==3 && Time>4.4f){ FScreenshotRequest::RequestScreenshot(TEXT("Portrait.png"),true,false); Step++; }
@@ -273,6 +279,9 @@ void AGalleryMode::Tick(float Delta)
         else if(Step==8 && Time>8.25f){ UKismetSystemLibrary::QuitGame(this,PC,EQuitPreference::Quit,false); Step++; }
     }
     Angle=FMath::Clamp(Angle+Delta*(PC->IsInputKeyDown(EKeys::Right)-PC->IsInputKeyDown(EKeys::Left))*.65f,-.55f,.55f);
+    if(FilmFrame>=0 && FilmFrame<240){
+        FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("Journey%03d.png"),FilmFrame++),true,false);
+    }
     double Yaw=Angle+.045*sin(Time*.4);
     double Distance=View==0?534:View==1?254:860;
     FVector Aim(0,0,View==1?151:View==2?154:101);

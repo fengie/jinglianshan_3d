@@ -4,7 +4,11 @@
 
 Extract the entire Windows ZIP and open Jinglianshan.exe. Press Space to greet the traveller. Use 1 for the gate, 2 for a portrait and 3 for the courtyard. Hold the left or right arrow to orbit. W toggles petals. Esc returns to the gate or exits from there.
 
-![The traveller bows at the gate](studies/Native-Gallery.png)
+[Watch the eight-second Windows gallery tour](studies/Native-Journey.mp4)
+
+The traveller greets you on arrival. Press Space after the gesture settles to repeat it. Repeated presses during the bow leave the current gesture intact. For a frame comparison, run the packaged executable with both -GalleryTour and -GalleryFilm. The automated tour writes 240 frames at a fixed simulation rate of 30 Hz under the Windows user screenshot folder for Jinglianshan. Save prior Journey images elsewhere first. This silent clip cannot measure real-time performance.
+
+![The traveller at the gate](studies/Native-Gallery.png)
 ![Moon courtyard](studies/Native-Court.png)
 
 This first playable native study covers the traveller and courtyard. The other legacy exhibits and sound are still pending. The automated Shipping tour captured the greeting, portrait, court and return. Manual controls, performance and artistic acceptance remain open.
