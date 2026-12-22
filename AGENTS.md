@@ -1,6 +1,6 @@
 # Project instructions
 
-Maintain one offline gallery, Jinglianshan3D.html. Integrate new studies into its navigation and return path. Keep other engines and their downloads outside this app.
+Maintain one offline gallery. Migrate that gallery to the native Unreal Windows project in this repository. Preserve the existing navigation, studies and return path. Keep the previous HTML gallery as a recovery reference until native parity is verified. Do not create a separate preview game or add Roblox assets or executables to this build.
 
 This public repository owns the game, its tests and release evidence. Read README.md and the pinned playtest receipt contract. Keep internal planning, private repository locations, player data, credentials and unlicensed assets out of issues, commits and logs. Use original or licensed assets with documented rights.
 

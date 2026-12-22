@@ -1,5 +1,19 @@
 # Jinglianshan 3D
 
+## Native Windows migration
+
+Jinglianshan.uproject is the Unreal Engine 5.9 gallery project. The first native production step imports the original Sun Loom traveller and verifies the saved animation and paint in a second editor process. This is an asset workflow. The playable Windows migration remains in progress.
+
+Run this from a clean checkout in PowerShell with the installed engine directory. Close the project before starting. The first offscreen render can spend several minutes compiling shaders.
+
+~~~powershell
+./pipeline/visitor.ps1 -Engine "D:/Epic/UE_5.9/Engine"
+~~~
+
+The original pipeline/Traveller.fbx uses per-corner paint, two materials, a 26-bone rig and a three-second greeting. Source changes invalidate the generated visitor. Rebuild from a clean checkout if the digest changes. Keep generated assets, logs and the seven-day local cache (%LOCALAPPDATA%/Jinglianshan/DDC59) outside Git. This check does not test gameplay, frame times or packaging.
+
+## Previous gallery for recovery
+
 From an empty folder run `python -B path/to/package.py`. Open **Jinglianshan3D.html** and select **Character study → Begin study**. Use Portrait for a close view. Return to gallery closes the study. Gate, Browse, Lake, Lotus tide and Character study all run inside this file. This is a local gallery build. The release below can be older.
 
 ![Character study at the Sun Loom](studies/Gallery.png)

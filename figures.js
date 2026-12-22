@@ -1,6 +1,6 @@
 const facePanels=(typeof module!=='undefined'?require('./portrait.js'):sculptFace)()
 // Lathed cloth sections, joint-to-joint sleeves and swept ribbons in world space.
-function figures(s,buffer=new Float32Array(262144)){
+function figures(s,buffer=new Float32Array(figures.capacity),mark){
   const {sin,cos,PI}=Math,tau=PI*2, t=s.time
   const hair=0x202034,brass=0xf7bf60,cream=0xffe7b7,skin=0xdc9b72
   let n=0
@@ -83,23 +83,34 @@ function figures(s,buffer=new Float32Array(262144)){
     section([0,.052,0,.52],[0,.052,0,0],0x43545a)
     for(const side of [-1,1]){
       // In stance, cancel distance travelled exactly. Return the free foot on a cubic arc.
+      if(hero&&mark)mark(n,'leg',side)
       const foot=gait(a.walk,side)
       const z=foot.z*stride,h=.056+foot.y*stride
       const knee=[side*.146,.48+h*.48,z*.51+.108*stride,.099]
       section([side*.15,h,z,.084],knee,hair)
       section(knee,[side*.145,.91,0,.12],hair)
-      section([side*.15,h,z+.06,.107],[side*.15,h+.11,z,.098],0x302837,0,1.48)
+      if(hero&&mark)mark(n,'foot',side)
+      if(hero){
+        // Stacked sole, vamp, ankle and piped edging with a swept toe.
+        const shoe=[[0,.093,.071],[.019,.101,.071,brass],[.044,.103,.071,hair],
+          [.085,.096,.063,0x342942],[.134,.089,.005,0x252034],[.157,.09,0,brass]]
+        for(let i=1;i<shoe.length;i++)ribbon((f,j)=>{
+          const [y,r,d]=shoe[i-1+j],a=tau*f
+          return point(side*(.15+.12*d)+r*cos(a),h+y+.023*Math.max(0,sin(a))**5,z+d+(r+d*.88)*sin(a))
+        },12,shoe[i][3],0,true)
+      }else section([side*.15,h,z+.06,.107],[side*.15,h+.11,z,.098],0x302837,0,1.48)
     }
-    const waist=.97+lift-bend, shoulder=waist+.52, head=shoulder+.22
+    const waist=.97+lift-bend, shoulder=waist+.52, head=shoulder+(hero?.282:.22)
     const hem=runner?.48:.23
     const sway=.065*sin(t*2+a.walk*.35)
     if(hero){
       // Bias-cut outer panels, UVs anchored to the pattern before deformation.
       // Keep the vent facing forward, let each panel lag its corresponding leg.
       for(const side of [-1,1]){
-        for(let row=0;row<5;row++){
+        if(hero&&mark)mark(n,'hem',side)
+        for(let row=0;row<7;row++){
           ribbon((u,j)=>{
-            const v=(row+j)/5, free=v*v
+            const v=[0,.2,.4,.6,.8,.939,.961,1][row+j], free=v*v
             const angle=u*PI+.16*free*(1-u)
             const pleat=sin(9*angle+.6*v)
             const r=.216+.208*v+.041*v*pleat
@@ -108,17 +119,19 @@ function figures(s,buffer=new Float32Array(262144)){
             const p=point(side*r*sin(angle)+sway*free,waist-v*fall+.07*free*Math.abs(swing),
               .86*r*cos(angle)-trail+.14*side*swing*free)
             return [...p,u,v,.84+.18*cos(9*angle+.6*v)+.09*sin(angle)]
-          },18,0,-2)
+          },18,row===5?brass:0,row===5?.16:-2)
         }
+        if(hero&&mark)mark(n,'chest')
         // Split shoulder cape with enamel clasps and a trailing pair of ties.
-        for(let layer=0;layer<3;layer++){
-          const edge=layer===2
+        for(let layer=0;layer<5;layer++){
+          const edge=layer===1||layer===3
           ribbon((u,j)=>{
-            const v=(layer+j)/3,b=u*PI
-            return point(side*(.15+.32*v)*sin(b),shoulder+.07-v*(.22+.06*cos(b*4)),
-              lean+(.145+.18*v)*cos(b))
-          },14,edge?brass:0x257873,edge?.23:0,true)
+            const v=[0,.14,.185,.87,.923,1][layer+j],b=u*PI
+            return point(side*(.119+.28*v)*sin(b),shoulder+.088-v*(.21+.046*cos(b*4)),
+              lean+(.14+.154*v)*cos(b))
+          },20,edge?brass:layer===4?0x18203c:0x146967,edge?.23:0,true)
         }
+        if(hero&&mark)mark(n,'tie',side)
         ribbon((u,j)=>point(side*(.125+.13*u)+.085*(j-.5)+.14*u*sin(3*t-6*u+side),
           waist-u*(side>0?.68:.5)+.04*sin(6*u+t*3)*u,-.2-u*(.29+stride*.27)),9,side>0?0xc83327:brass)
       }
@@ -126,19 +139,50 @@ function figures(s,buffer=new Float32Array(262144)){
       section([sway,hem,-stride*.15,.38],[0,waist,0,.21],a.coat)
       section([sway,hem,-stride*.15,.38],[sway,hem+.045,-stride*.14,.38],brass)
     }
-    section([0,waist,0,.21],[0,shoulder,lean,.316],a.coat)
-    section([0,shoulder,lean,.316],[0,shoulder+.07,lean,.12],cream)
-    section([0,waist-.07,0,.23],[0,waist+.06,0,.23],hair)
-    section([0,waist,0,.232],[0,waist+.024,0,.232],brass)
+    if(hero&&mark)mark(n,'body')
+    if(hero){
+      // Tailored bodice. The lapels follow the fabric instead of crossing the torso.
+      const cut=[[0,.19],[.16,.194],[.44,.218],[.65,.229],[.88,.233],[1,.226]]
+      for(let i=1;i<cut.length;i++){
+        const band=([f,r])=>[0,waist+.52*f,lean*f,r]
+        section(band(cut[i-1]),band(cut[i]),a.coat)
+      }
+      section([0,shoulder,lean,.226],[0,shoulder+.066,lean,.089],0x183944)
+      section([0,shoulder+.058,lean,.084],[0,head-.092,lean+.022,.081],skin)
+      for(const side of [-1,1]){
+        for(const trim of [false,true])ribbon((f,j)=>{
+          const x=side*(.175*(1-f)+.008+(trim?.032+.009*j:.033*j))
+          return point(x,waist+.386-.302*f,lean*(.74-.58*f)+.198-.034*f-.40*x*x)
+        },14,trim?brass:0x18867e,trim?.16:0)
+      }
+      // Gilded sun-wheel clasp and suspended enamel drop.
+      function gem(y,z,r,h,c,slope=0){
+        ribbon((f,j)=>point(r*sin(tau*f)*j,y+h*cos(tau*f)*j,z-(.012+slope*h*cos(tau*f))*j),12,c,.18,true)
+      }
+      if(mark)mark(n,'chest')
+      gem(shoulder-.092,lean+.273,.058,.058,brass,.60)
+      gem(shoulder-.092,lean+.285,.042,.042,0x11494b,.60)
+      gem(shoulder-.092,lean+.297,.024,.032,0x77ffdb,.60)
+      if(mark)mark(n,'body')
+      gem(waist+.038,.21,.086,.052,brass)
+      gem(waist+.038,.223,.059,.038,0x096362)
+      gem(waist+.04,.235,.021,.03,0x9effd4)
+    }else{
+      section([0,waist,0,.21],[0,shoulder,lean,.316],a.coat)
+      section([0,shoulder,lean,.316],[0,shoulder+.07,lean,.12],cream)
+    }
+    section([0,waist-.07,0,.23],[0,waist+.06,0,hero?.198:.23],hair)
+    section([0,waist,0,hero?.216:.232],[0,waist+.024,0,hero?.211:.232],brass)
     for(const side of [-1,1]){
+      if(hero&&mark)mark(n,'arm',side)
       const hand=side===1?attack:0
       const wrist=[side*(.39+hand*.28),waist+.02+hand*.47,lean+.07+side*swing*.23+hand*.62,.16]
       // A bent elbow and a dragged inner seam give the sleeve weight at rest.
       const rings=[0,.19,.43,.69,.85,.91,.95,1]
       const sleeve=(f,m)=>{
         const a=tau*f,fold=sin(5*a+.8*m),elbow=sin(m*PI)
-        const radius=.105+.046*m-.028*elbow+.019*fold*m
-        const drape=(1-cos(a)*side)*.5*m*m
+        const radius=hero?.084+.034*m-.025*elbow+.012*fold*m:.105+.046*m-.028*elbow+.019*fold*m
+        const drape=(hero?1-sin(a):1-cos(a)*side)*.5*m*m
         return point(side*.247*(1-m)+wrist[0]*m+side*.084*elbow+cos(a)*radius,
           shoulder+.015+(wrist[1]-shoulder)*m-.186*drape-.062*elbow+.02*m*fold,
           lean*(1-m)+wrist[2]*m-.102*elbow+sin(a)*radius-.103*drape)
@@ -147,6 +191,7 @@ function figures(s,buffer=new Float32Array(262144)){
         ribbon((f,j)=>sleeve(f,rings[i-1+j]),hero?16:8,
           [0,a.coat,a.coat,a.coat,a.coat,brass,hair,cream][i],0,true)
       if(hero){
+        if(hero&&mark)mark(n,'guard')
         // Three overlapping feather-shaped shoulder guards. Gilt outside edge.
         for(let k=0;k<3;k++)for(const trim of [false,true]){
           ribbon((f,j)=>{
@@ -160,16 +205,24 @@ function figures(s,buffer=new Float32Array(262144)){
           side*(.096+.339*f+.027*j)*(1-.18*f),shoulder-.085*i-.185*f+.073*sin(PI*f),
           lean-.248+.082*f-.011*i),9,i?brass:cream)
       }
-      const palm=[wrist[0],wrist[1]-.112+.09*hand,wrist[2]+.058+.15*hand,.068]
-      section(palm,[wrist[0],wrist[1],wrist[2],.08],skin)
-      if(hero)for(let i=0;i<4;i++){
-        const [x,y,z]=palm,offset=side*(i-1.5)*.031
-        section([x+offset*1.2,y-(.079-.009*Math.abs(i-1))*(1-hand),z+.027+.089*hand,.012],
-          [x+offset,y,z,.018],0xf3b68f)
+      if(hero&&mark)mark(n,'hand',side)
+      const palm=[wrist[0],wrist[1]-.112+.09*hand,wrist[2]+.058+.15*hand,hero?.055:.068]
+      section(palm,[wrist[0],wrist[1],wrist[2],hero?.05:.08],skin)
+      if(hero){
+        const [x,y,z]=palm
+        section([x-side*.054,y-.018,z+.048,.011],[x-side*.038,y+.057,z-.005,.024],skin)
+        section([x,y+.048,z-.023,.056],[x,y+.067,z-.034,.055],brass)
       }
-      ribbon((f,j)=>point(side*(.16-.25*f)+j*.042,shoulder-.42*f,lean*(1-f*.85)+.207-.034*f),4,cream)
+      if(hero)for(let i=0;i<4;i++){
+        const [x,y,z]=palm,offset=side*(i-1.5)*.024
+        const len=[.065,.073,.068,.052][i],joint=[x+offset,y-len*.57+.024*hand,z+.017+.048*hand,.012]
+        section(joint,[x+offset,y+.008,z,.014],skin)
+        section([x+offset*.92-side*.013,y-len+.04*hand,z+.018+.084*hand,.007],joint,skin)
+      }
+      if(!hero)ribbon((f,j)=>point(side*(.16-.25*f)+j*.042,shoulder-.42*f,lean*(1-f*.85)+.207-.034*f),4,cream)
     }
     if(hero){
+      if(hero&&mark)mark(n,'head')
       const blink=1-.96*Math.max(0,1-Math.abs((t+1)%3.8-2.8)/.095)
       function headPoint(p,eye){
         const [x,y,z]=p
@@ -207,6 +260,7 @@ function figures(s,buffer=new Float32Array(262144)){
       section([0,head+.28,lean-.08,.127],[0,head+.34,lean-.08,0],hair)
       section([0,head+.194,lean-.06,.105],[0,head+.23,lean-.06,.119],brass)
       if(hero){
+        if(hero&&mark)mark(n,'tail')
         for(let i=-2;i<=2;i++){
           ribbon((f,j)=>{
             const fall=f*(1.04-.055*i*i),drift=sin(t*2.6-5*f+i*.23)
@@ -214,9 +268,10 @@ function figures(s,buffer=new Float32Array(262144)){
               head+.25-fall+.13*sin(f*PI*2)*stride+.18*pose.trail*f,lean-.14-.42*Math.sqrt(f)-pose.trail*f*.4+.01*i)
           },12,i%2?0x191628:0x302944,0,true)
         }
-        ribbon((f,j)=>point(.14*sin(t*3-5*f)*f+.14+j*.055+1.28*pose.tail*f*f,head+.24-f*.96+.17*pose.trail*f,lean-.14-.52*Math.sqrt(f)-pose.trail*f*.44),12,0xe7472d)
+        ribbon((f,j)=>point(.14*sin(t*3-5*f)*f+.055+.082*f+j*.046+1.28*pose.tail*f*f,head+.24-f*.96+.17*pose.trail*f,lean-.09-.57*Math.sqrt(f)-pose.trail*f*.44),12,0xe7472d)
       }else ribbon((f,j)=>point((j-.5)*.14+.14*f*sin(t*3-5*f),head+.23-f*.86,lean-.12-f*(.22+stride*.33)),9,cream)
     }
+    if(hero&&mark)mark(n,'end')
     if(a.load){
       if(!runner){
         section([0,waist+.06,-.28,.21],[0,shoulder-.11,-.3,.32],0x674332)
@@ -308,6 +363,8 @@ function figures(s,buffer=new Float32Array(262144)){
   if(n>buffer.length)throw Error('Figure mesh capacity exceeded')
   return buffer.subarray(0,n)
 }
+// Four simultaneous rescues can overlap the hero strike and ward trails.
+figures.capacity=393216
 function gait(angle,side){
   const pi=Math.PI,half=1.22
   const phase=((angle+(side>0?0:pi))%(2*pi)+2*pi)%(2*pi)-pi

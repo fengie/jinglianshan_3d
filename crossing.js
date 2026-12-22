@@ -3,7 +3,7 @@ function studyRoad(canvas,render,isMuted,hour,leave){
   let world,theta=0,pitch=.155,distance=5.45,previous=0,audio,drag=false
   const controller=new AbortController(),options={signal:controller.signal}
   let frameId=0,portrait=false,orbit=0
-  const keys=new Set(),mesh=new Float32Array(262144)
+  const keys=new Set(),mesh=new Float32Array(figures.capacity)
   // Strike and silk resonances share an envelope, with independently decaying partials.
   function pluck(root,when,level){
     for(const [ratio,weight,decay] of [[1,1,1.62],[2.008,.39,.78],[3.016,.21,.35],[5.08,.08,.11]]){
@@ -48,7 +48,7 @@ function studyRoad(canvas,render,isMuted,hour,leave){
     const width=Math.round(canvas.clientWidth*ratio),height=Math.round(canvas.clientHeight*ratio)
     if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
     render({view:'crossing',angle:(portrait?a.pose.yaw+orbit:theta)*180/Math.PI,hour:hour(),zoom:.97,wind:s.time,
-      actors:{x:a.x,z:a.z,focus:portrait?1.704:1.14,pitch:portrait?.025:pitch,distance:portrait?.82:distance,data:figures(s,mesh)}})
+      actors:{x:a.x,z:a.z,focus:portrait?1.772:1.14,pitch:portrait?.025:pitch,distance:portrait?.82:distance,data:figures(s,mesh)}})
     const nearest=s.nearest(s.people)
     const danger=s.people.find(p=>p.danger)
     const {site,friend}=s.contacts()

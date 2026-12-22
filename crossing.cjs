@@ -30,6 +30,19 @@ assert(hazard.shops[1].output<baseline.shops[1].output)
 assert.equal(hazard.shops[0].output,baseline.shops[0].output)
 assert.equal(baseline.insight,0)
 assert(figures(baseline).every(Number.isFinite))
+{
+  const world=valley(),buffer=new Float32Array(figures.capacity)
+  for(const person of world.people){
+    person.ward=1
+    person.load='jar'
+    world.effects.push({kind:'bloom',x:person.x,z:person.z,born:0,duration:1.1})
+  }
+  world.effects.push({kind:'cut',x:0,z:0,born:0,duration:.51})
+  const crowded=figures(world,buffer)
+  assert(crowded.buffer===buffer.buffer && crowded.every(Number.isFinite))
+  assert(crowded.length<=393216)
+  assert.throws(()=>figures(world,new Float32Array(42)),/capacity/)
+}
 const rescued=run(valley(),10)
 const worker=rescued.people.find(a=>a.danger)
 assert(worker)
