@@ -2,11 +2,11 @@
 function sculptFace(){
   const {cos,sin,PI,sqrt,abs}=Math,T=2*PI,mesh=[]
   const ink=0x1b172d,slate=0x352f4c,gold=0xffbf54
-  function strip(n,fn,col,eye=false){
+  function strip(n,fn,col,eye=false,region='head'){
     let a=fn(0,0),b=fn(0,1)
     for(let i=1;i<=n;i++){
       const c=fn(i/n,0),d=fn(i/n,1),k=typeof col==='function'?col((i-.5)/n):col
-      mesh.push([a,b,c,k,eye],[b,d,c,k,eye]);a=c;b=d
+      mesh.push([a,b,c,k,eye,region],[b,d,c,k,eye,region]);a=c;b=d
     }
   }
   // Vertical landmarks from the jaw to the crown. Compress the cheek plane at the temples.
@@ -29,19 +29,19 @@ function sculptFace(){
     // Painted lash line, sclera, deep jade iris and reflected pin of sky.
     const lid=(u,h,d)=>{
       const x=.024+.106*u
-      return [s*x,-.023+.019*u+h,plane(x)+d]
+      return [s*x,-.023+.015*u+h,plane(x)+d]
     }
-    strip(14,(u,j)=>lid(u,(j?.023:-.016)*sin(PI*u)**.78,.002),0xfff5e5,true)
-    for(const [r,y,d,c,x] of [[.018,0,.006,ink,0],[.014,-.002,.008,0x137373,0],[.01,-.006,.01,0x55ddbf,0],[.009,.004,.012,ink,0],[.005,.008,.015,0xfffefb,-.006*s]]){
+    strip(14,(u,j)=>lid(u,(j?.023:-.016)*sin(PI*u)**.78,.002),0xfff5e5,true,'head.eye')
+    for(const [r,y,d,c,x] of [[.018,0,.006,ink,0],[.014,-.002,.008,0x075460,0],[.01,-.006,.01,0x20bbac,0],[.009,.004,.012,ink,0],[.0058,.008,.015,0xfffefb,-.006*s]]){
       strip(10,(u,j)=>{
         const a=x+.072+r*cos(T*u)*(1-j)
         return [s*a,-.013+y+r*sin(T*u)*(1-j),plane(a)+d]
-      },c,true)
+      },c,true,'head.eye')
     }
-    strip(16,(u,j)=>lid(u*1.14,.023*sin(PI*u)+(j?.003:-.007)*sin(PI*u)**.5+.008*u,.018),ink,true)
-    strip(9,(u,j)=>lid(u,.044+.012*sin(PI*u)+j*(.013-.011*u),.002),slate)
-    strip(8,(u,j)=>lid(u,.028+.009*sin(PI*u)+j*.002,.004),0xc67262)
-    strip(8,(u,j)=>lid(.65+.33*u,-.04+.009*sin(PI*u)*j,.003),0xf2a084)
+    strip(16,(u,j)=>lid(u*1.14,.023*sin(PI*u)+(j?.003:-.007)*sin(PI*u)**.5+.008*u,.018),ink,true,'head.lash')
+    strip(9,(u,j)=>lid(u,.052-.012*u+.010*sin(PI*u)+j*(.011-.009*u),.006),slate,false,'head.brow')
+    strip(8,(u,j)=>lid(u,.030+.008*sin(PI*u)+j*.002,.004),0xc67262,false,'head.crease')
+    strip(8,(u,j)=>lid(.65+.33*u,-.04+.009*sin(PI*u)*j,.003),0xf2a084,false,'head.cheek')
     // Each fringe clump tapers to an independent tip, with a broken highlight.
     for(let k=0;k<5;k++){
       const x0=.014*k-.028,x1=[.052,.124,.155,.168,.182][k]
@@ -62,8 +62,15 @@ function sculptFace(){
       jewel(.136+.023*i,.111+.025*i,.179-.009*i,.014,.037,i===1?0x38daca:gold)
   }
   strip(2,(u,j)=>[(2*u-1)*(.018-j*.014),-.065+j*.086,.17+.021*(1-abs(2*u-1))-.021*j],u=>u<.5?0xfeb891:0xe89773)
-  strip(12,(u,j)=>[(u-.5)*.083,-.104-.005*sin(PI*u)-j*.006*sin(PI*u),.163-.008*(2*u-1)**2],0x9f4745)
-  strip(8,(u,j)=>[(u-.5)*.041,-.116-j*.003*sin(PI*u),.159],0xffe4c0)
+  // Separate the lip seam, upper bow and reflected lower edge.
+  function lip(u,h,d){
+    const q=2*u-1
+    return [q*.044,-.108+.003*q*q+h,.166-.009*q*q+d]
+  }
+  strip(20,(u,j)=>lip(u,j*(.005+.003*sin(2*PI*u)**2)*sin(PI*u),0),0xbb5052,false,'head.lip')
+  strip(20,(u,j)=>lip(u,-j*.010*sin(PI*u),.001),0xe97c73,false,'head.lip')
+  strip(20,(u,j)=>lip(u,(.001-j*.004)*sin(PI*u)**.5,.002),0x642637,false,'head.lip')
+  strip(10,(u,j)=>lip(.32+.36*u,-.006-j*.002*sin(PI*u),.003),0xffcbb6,false,'head.lip')
   jewel(0,.062,.173,.009,.019,0xc12e2c)
   return mesh
 }

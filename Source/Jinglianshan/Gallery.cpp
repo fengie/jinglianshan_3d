@@ -61,6 +61,11 @@ void AGalleryMode::BeginPlay()
         FApp::SetUseFixedTimeStep(true);
         FilmFrame=0;
     }
+    if(!Costume->FindMorphTarget(TEXT("Blink")) || !Costume->FindMorphTarget(TEXT("Welcome"))){
+        UE_LOG(LogTemp,Error,TEXT("JLS_MISSING_EXPRESSION"));
+        if(bTour) UKismetSystemLibrary::QuitGame(this,PC,EQuitPreference::Quit,false);
+        return;
+    }
     Lens=W->SpawnActor<ACameraActor>();
     PC->bAutoManageActiveCameraTarget=false;
     PC->SetViewTarget(Lens);
@@ -262,6 +267,16 @@ void AGalleryMode::Tick(float Delta)
     if(Key(EKeys::Two)) Select(1);
     if(Key(EKeys::Three)) Select(2);
     if(Key(EKeys::SpaceBar)) Bow();
+    // Lower the gaze into the bow. Meet the visitor with a smile on the rise.
+    const float Age=Time-LastBow;
+    const auto Close=[](float T,float Shut,float Hold,float Open){
+        return FMath::SmoothStep(0.f,Shut,T)-FMath::SmoothStep(Hold,Open,T);
+    };
+    const float BowLids=Close(Age-.52f,.15f,1.02f,1.24f);
+    const float IdleLids=Age<3.f ? 0.f : Close(FMath::Fmod(Age-3.f,4.63f)-1.07f,.08f,.12f,.27f);
+    const float Welcome=FMath::SmoothStep(1.72f,2.84f,Age)*( .86f+.12f*FMath::Sin(Age*1.81f));
+    Visitor->SetMorphTarget(TEXT("Blink"),FMath::Max(BowLids,IdleLids));
+    Visitor->SetMorphTarget(TEXT("Welcome"),Welcome);
     if(Key(EKeys::W)) bWind=!bWind;
     if(Key(EKeys::Escape)){
         if(View) Select(0);

@@ -6,6 +6,8 @@ Extract the entire Windows ZIP and open Jinglianshan.exe. Press Space to greet t
 
 [Watch the eight-second Windows gallery tour](studies/Native-Journey.mp4)
 
+[Portrait after the bow](studies/Native-Portrait.png) · The gallery drives the Blink and Welcome facial shapes during the greeting. The imported animation supplies the body movement.
+
 The traveller greets you on arrival. Press Space after the gesture settles to repeat it. Repeated presses during the bow leave the current gesture intact. For a frame comparison, run the packaged executable with both -GalleryTour and -GalleryFilm. The automated tour writes 240 frames at a fixed simulation rate of 30 Hz under the Windows user screenshot folder for Jinglianshan. Save prior Journey images elsewhere first. This silent clip cannot measure real-time performance.
 
 ![The traveller at the gate](studies/Native-Gallery.png)

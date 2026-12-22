@@ -228,8 +228,12 @@ function figures(s,buffer=new Float32Array(figures.capacity),mark){
         const [x,y,z]=p
         return point(x,head+(eye?(y+.013)*blink-.013:y),lean+z)
       }
-      for(const [p,q,r,color,eye] of facePanels)
+      let previousRegion='head'
+      for(const [p,q,r,color,eye,region] of facePanels){
+        if(mark && previousRegion!==region)mark(n,region)
+        previousRegion=region
         triangle(headPoint(p,eye),headPoint(q,eye),headPoint(r,eye),color,1,.13)
+      }
     }else{
     // Separate jaw, cheek, temple and brow volumes. The fringe leaves the eyes free.
     section([0,head-.17,lean+.06,.059],[0,head-.096,lean+.026,.13],skin,0,1)

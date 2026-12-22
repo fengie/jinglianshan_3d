@@ -21,6 +21,7 @@ else:
                            import_as_skeletal=True, import_mesh=True, import_animations=True,
                            import_materials=False, import_textures=False, create_physics_asset=False).items():
         options.set_editor_property(key, value)
+    options.skeletal_mesh_import_data.set_editor_property("import_morph_targets", True)
     options.skeletal_mesh_import_data.set_editor_property("vertex_color_import_option", ue.VertexColorImportOption.REPLACE)
     for key, value in dict(filename=str(source), destination_path=folder, automated=True,
                            replace_existing=True, save=True, options=options).items():
@@ -36,6 +37,9 @@ if not isinstance(anim, ue.AnimSequence):
     raise ValueError("Missing imported sequence")
 if anim.get_editor_property("skeleton") != mesh.get_editor_property("skeleton"):
     raise ValueError("Mismatched skeleton")
+morphs = {target.get_name() for target in mesh.get_editor_property("morph_targets")}
+if not {"Blink", "Welcome"} <= morphs:
+    raise ValueError(f"Missing expression controls, found {sorted(morphs)}")
 duration = anim.get_play_length()
 if abs(duration - 3.0) > .04:
     raise ValueError(f"Unexpected animation length {duration}")
@@ -76,6 +80,7 @@ for i, slot in enumerate(slots):
         material = ue.load_asset(folder + "/" + key) if ue.EditorAssetLibrary.does_asset_exist(folder + "/" + key) else make_dye(
             key, .86 if key == "Brushed_enamel" else .5)
         material.set_editor_property("used_with_skeletal_mesh", True)
+        material.set_editor_property("used_with_morph_targets", True)
         slot.set_editor_property("material_interface", material)
         slots[i] = slot
         if not ue.EditorAssetLibrary.save_loaded_asset(material, only_if_is_dirty=False):
